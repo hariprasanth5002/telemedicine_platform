@@ -1,0 +1,145 @@
+import React from 'react';
+import { styled } from '@mui/system';
+import { theme } from '../../theme/constants';
+import { FileText, Download, Eye } from 'lucide-react';
+import EmptyState from '../common/EmptyState';
+import { TableSkeleton } from '../common/LoadingSkeleton';
+
+const TableContainer = styled('div')({
+  backgroundColor: theme.colors.background.paper,
+  borderRadius: theme.radius.lg,
+  boxShadow: theme.shadows.sm,
+  overflow: 'hidden',
+  border: `1px solid ${theme.colors.divider}`,
+});
+
+const Header = styled('div')({
+  padding: theme.spacing.lg,
+  borderBottom: `1px solid ${theme.colors.divider}`,
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+});
+
+const Title = styled('h3')({
+  margin: 0,
+  fontSize: theme.typography.h6.fontSize,
+  fontWeight: theme.typography.h6.fontWeight,
+  color: theme.colors.primary.dark,
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing.sm,
+});
+
+const TableWrapper = styled('div')({
+  width: '100%',
+  overflowX: 'auto',
+});
+
+const Table = styled('table')({
+  width: '100%',
+  borderCollapse: 'collapse',
+  minWidth: '600px',
+});
+
+const Th = styled('th')({
+  textAlign: 'left',
+  padding: theme.spacing.md,
+  borderBottom: `1px solid ${theme.colors.divider}`,
+  color: theme.colors.text.secondary,
+  fontWeight: 600,
+  fontSize: theme.typography.body2.fontSize,
+  backgroundColor: theme.colors.background.subtle,
+});
+
+const Td = styled('td')({
+  padding: theme.spacing.md,
+  borderBottom: `1px solid ${theme.colors.divider}`,
+  color: theme.colors.text.primary,
+  fontSize: theme.typography.body2.fontSize,
+});
+
+const Tr = styled('tr')({
+  transition: 'background-color 0.2s',
+  '&:hover': {
+    backgroundColor: theme.colors.background.subtle,
+  }
+});
+
+const ActionButton = styled('button')({
+  background: 'none',
+  border: 'none',
+  color: theme.colors.primary.main,
+  cursor: 'pointer',
+  padding: '4px',
+  borderRadius: theme.radius.sm,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  marginRight: theme.spacing.sm,
+  transition: 'all 0.2s',
+  '&:hover': {
+    backgroundColor: theme.colors.primary.light + '20',
+  }
+});
+
+const HealthRecordTable = ({ records, loading }) => {
+  return (
+    <TableContainer>
+      <Header>
+        <Title>
+          <FileText size={20} color={theme.colors.primary.main} />
+          Previous Health Records
+        </Title>
+      </Header>
+      
+      {loading ? (
+        <div style={{ padding: theme.spacing.lg }}>
+          <TableSkeleton rows={4} />
+        </div>
+      ) : records && records.length > 0 ? (
+        <TableWrapper>
+          <Table>
+            <thead>
+              <tr>
+                <Th>Record Title</Th>
+                <Th>Created Date</Th>
+                <Th>Last Updated</Th>
+                <Th>Updated By</Th>
+                <Th align="center">Action</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {records.map((record, index) => (
+                <Tr key={index}>
+                  <Td style={{ fontWeight: 500 }}>{record.title}</Td>
+                  <Td>{new Date(record.createdDate).toLocaleDateString()}</Td>
+                  <Td>{new Date(record.lastUpdated).toLocaleDateString()}</Td>
+                  <Td>{record.updatedBy}</Td>
+                  <Td align="center">
+                    <ActionButton title="View Record">
+                      <Eye size={18} />
+                    </ActionButton>
+                    <ActionButton title="Download PDF">
+                      <Download size={18} />
+                    </ActionButton>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableWrapper>
+      ) : (
+        <div style={{ padding: theme.spacing.xl }}>
+          <EmptyState 
+            icon={<FileText size={48} />}
+            title="No health records found."
+            message="You don't have any medical records uploaded or created yet."
+          />
+        </div>
+      )}
+    </TableContainer>
+  );
+};
+
+export default HealthRecordTable;

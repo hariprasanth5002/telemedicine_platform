@@ -1,0 +1,83 @@
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import ProtectedRoute from '../components/ProtectedRoute';
+
+import LandingPage from '../pages/LandingPage';
+import RoleSelection from '../pages/RoleSelection';
+import Login from '../pages/auth/Login';
+import PatientRegistration from '../pages/auth/PatientRegistration';
+import DoctorRegistration from '../pages/auth/DoctorRegistration';
+import HealthWorkerRegistration from '../pages/auth/HealthWorkerRegistration';
+import PharmacyRegistration from '../pages/auth/PharmacyRegistration';
+
+import PatientDashboard from '../pages/patient/PatientDashboard';
+import PatientConsultations from '../pages/patient/PatientConsultations';
+import PatientHealthRecords from '../pages/patient/PatientHealthRecords';
+import PatientDoctorDiscovery from '../pages/patient/PatientDoctorDiscovery';
+import PatientHealthWorker from '../pages/patient/PatientHealthWorker';
+import PatientPrescriptions from '../pages/patient/PatientPrescriptions';
+import PatientInvoices from '../pages/patient/PatientInvoices';
+import PatientPharmacy from '../pages/patient/PatientPharmacy';
+
+import DoctorDashboard from '../pages/doctor/DoctorDashboard';
+import PatientWorkspace from '../pages/doctor/PatientWorkspace';
+
+import HealthWorkerDashboard from '../pages/healthworker/HealthWorkerDashboard';
+import PharmacyDashboard from '../pages/pharmacy/PharmacyDashboard';
+import AdminDashboard from '../pages/admin/AdminDashboard';
+
+import ProfileSettings from '../pages/profile/ProfileSettings';
+import ComingSoon from '../pages/ComingSoon';
+
+const P = ({ role, children }) => (
+  <ProtectedRoute allowedRole={role}>{children}</ProtectedRoute>
+);
+
+const AppRouter = () => (
+  <Routes>
+    {/* ── Public ── */}
+    <Route path="/"                       element={<LandingPage />} />
+    <Route path="/get-started"            element={<RoleSelection />} />
+    <Route path="/login"                  element={<Login />} />
+    <Route path="/register/patient"       element={<PatientRegistration />} />
+    <Route path="/register/doctor"        element={<DoctorRegistration />} />
+    <Route path="/register/healthworker"  element={<HealthWorkerRegistration />} />
+    <Route path="/register/pharmacy"      element={<PharmacyRegistration />} />
+
+    {/* ── Patient ── */}
+    <Route path="/patient/dashboard"      element={<P role="PATIENT"><PatientDashboard /></P>} />
+    <Route path="/patient/consultations"  element={<P role="PATIENT"><PatientConsultations /></P>} />
+    <Route path="/patient/health-records" element={<P role="PATIENT"><PatientHealthRecords /></P>} />
+    <Route path="/patient/prescriptions"  element={<P role="PATIENT"><PatientPrescriptions /></P>} />
+    <Route path="/patient/invoices"       element={<P role="PATIENT"><PatientInvoices /></P>} />
+    <Route path="/patient/doctors"        element={<P role="PATIENT"><PatientDoctorDiscovery /></P>} />
+    <Route path="/patient/health-worker"  element={<P role="PATIENT"><PatientHealthWorker /></P>} />
+    <Route path="/patient/ai-assistant"   element={<P role="PATIENT"><ComingSoon /></P>} />
+    <Route path="/patient/pharmacy"       element={<P role="PATIENT"><PatientPharmacy /></P>} />
+    <Route path="/patient/emergency"      element={<P role="PATIENT"><ComingSoon /></P>} />
+    <Route path="/patient/centers"        element={<P role="PATIENT"><ComingSoon /></P>} />
+    <Route path="/patient/profile"        element={<P role="PATIENT"><ProfileSettings /></P>} />
+
+    {/* ── Doctor ── */}
+    <Route path="/doctor/dashboard"       element={<P role="DOCTOR"><DoctorDashboard /></P>} />
+    <Route path="/doctor/patient/:id"     element={<P role="DOCTOR"><PatientWorkspace /></P>} />
+    <Route path="/doctor/profile"         element={<P role="DOCTOR"><ProfileSettings /></P>} />
+
+    {/* ── Health Worker ── */}
+    <Route path="/health-worker/dashboard" element={<P role="HEALTH_WORKER"><HealthWorkerDashboard /></P>} />
+    <Route path="/health-worker/profile"   element={<P role="HEALTH_WORKER"><ProfileSettings /></P>} />
+
+    {/* ── Pharmacy ── */}
+    <Route path="/pharmacy/dashboard"     element={<P role="PHARMACY"><PharmacyDashboard /></P>} />
+    <Route path="/pharmacy/profile"       element={<P role="PHARMACY"><ProfileSettings /></P>} />
+
+    {/* ── Admin ── */}
+    <Route path="/admin/dashboard"        element={<P role="ADMIN"><AdminDashboard /></P>} />
+    <Route path="/admin/profile"          element={<P role="ADMIN"><ProfileSettings /></P>} />
+
+    {/* ── Fallback ── */}
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
+);
+
+export default AppRouter;
