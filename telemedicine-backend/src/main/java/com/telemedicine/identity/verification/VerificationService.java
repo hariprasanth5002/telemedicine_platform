@@ -102,6 +102,9 @@ public class VerificationService {
             }
             if (extractedText == null) extractedText = "";
 
+            System.out.println("========== OCR RESULT ==========");
+            System.out.println(extractedText);
+
             // ── Stage 2: Field Matching ──────────────────────────────────────
             boolean fieldMatched = matchField(extractedText, expectedValue);
             double ocrScore      = computeOcrScore(extractedText, expectedValue, fieldMatched);
