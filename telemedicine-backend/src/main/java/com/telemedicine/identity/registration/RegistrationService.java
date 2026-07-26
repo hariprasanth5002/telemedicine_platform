@@ -10,6 +10,7 @@ import com.telemedicine.identity.registration.dto.DoctorRegistrationRequest;
 import com.telemedicine.identity.registration.dto.HealthWorkerRegistrationRequest;
 import com.telemedicine.identity.registration.dto.PatientRegistrationRequest;
 import com.telemedicine.identity.registration.dto.PharmacyRegistrationRequest;
+import com.telemedicine.identity.verification.DocumentVerificationResult;
 import com.telemedicine.identity.verification.VerificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +28,8 @@ public class RegistrationService {
 
     @Autowired
     private VerificationService verificationService;
+
+    // ── Patient registration (no document required) ───────────────────────────
 
     public ApiResponse<String> registerPatient(PatientRegistrationRequest request) {
         checkUserExists(request.getEmail(), request.getMobile());
@@ -54,18 +57,27 @@ public class RegistrationService {
                 .build();
     }
 
+    // ── Doctor registration (multi-stage document verification) ───────────────
+
     public ApiResponse<String> registerDoctor(DoctorRegistrationRequest request, MultipartFile certificate) {
         checkUserExists(request.getEmail(), request.getMobile());
 
-        boolean isVerified = certificate != null ? verificationService.verifyDocument(certificate, request.getMedicalRegistrationNumber()) : true;
+        // Run full pipeline
+        DocumentVerificationResult verification = certificate != null
+                ? verificationService.verify(certificate, request.getMedicalRegistrationNumber())
+                : buildSkippedResult("No certificate uploaded — pending manual review.");
+
+        // Map verification status to UserStatus
+        UserStatus userStatus = mapVerificationStatus(verification.getStatus());
 
         User user = new User();
         user.setRole(Role.DOCTOR);
-        user.setStatus(isVerified ? UserStatus.APPROVED : UserStatus.PENDING_VERIFICATION);
+        user.setStatus(userStatus);
         user.setFullName(request.getFullName());
         user.setEmail(request.getEmail());
         user.setMobile(request.getMobile());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setVerificationMetadata(verification);   // ← persist full pipeline result
 
         RoleSpecificDetails details = new RoleSpecificDetails();
         details.setMedicalRegistrationNumber(request.getMedicalRegistrationNumber());
@@ -77,25 +89,35 @@ public class RegistrationService {
 
         userRepository.save(user);
 
+        String registrationMessage = buildRegistrationMessage("Doctor", verification, userStatus);
         return ApiResponse.<String>builder()
                 .success(true)
-                .message("Doctor registered successfully")
-                .data("User ID: " + user.getId())
+                .message(registrationMessage)
+                .data("User ID: " + user.getId()
+                        + " | Verification Score: " + verification.getOverallScore()
+                        + " | Status: " + verification.getStatus())
                 .build();
     }
+
+    // ── Health Worker registration (multi-stage document verification) ────────
 
     public ApiResponse<String> registerHealthWorker(HealthWorkerRegistrationRequest request, MultipartFile governmentId) {
         checkUserExists(request.getEmail(), request.getMobile());
 
-        boolean isVerified = governmentId != null ? verificationService.verifyDocument(governmentId, request.getEmployeeId()) : true;
+        DocumentVerificationResult verification = governmentId != null
+                ? verificationService.verify(governmentId, request.getEmployeeId())
+                : buildSkippedResult("No government ID uploaded — pending manual review.");
+
+        UserStatus userStatus = mapVerificationStatus(verification.getStatus());
 
         User user = new User();
         user.setRole(Role.HEALTH_WORKER);
-        user.setStatus(isVerified ? UserStatus.APPROVED : UserStatus.PENDING_VERIFICATION);
+        user.setStatus(userStatus);
         user.setFullName(request.getFullName());
         user.setEmail(request.getEmail());
         user.setMobile(request.getMobile());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setVerificationMetadata(verification);   // ← persist full pipeline result
 
         RoleSpecificDetails details = new RoleSpecificDetails();
         details.setEmployeeId(request.getEmployeeId());
@@ -106,25 +128,35 @@ public class RegistrationService {
 
         userRepository.save(user);
 
+        String registrationMessage = buildRegistrationMessage("Health Worker", verification, userStatus);
         return ApiResponse.<String>builder()
                 .success(true)
-                .message("Health Worker registered successfully")
-                .data("User ID: " + user.getId())
+                .message(registrationMessage)
+                .data("User ID: " + user.getId()
+                        + " | Verification Score: " + verification.getOverallScore()
+                        + " | Status: " + verification.getStatus())
                 .build();
     }
+
+    // ── Pharmacy registration (simple license check) ──────────────────────────
 
     public ApiResponse<String> registerPharmacy(PharmacyRegistrationRequest request, MultipartFile license) {
         checkUserExists(request.getEmail(), request.getMobile());
 
-        boolean isVerified = license != null ? verificationService.verifyDocument(license, request.getLicenseNumber()) : true;
+        DocumentVerificationResult verification = license != null
+                ? verificationService.verify(license, request.getLicenseNumber())
+                : buildSkippedResult("No license uploaded — pending manual review.");
+
+        UserStatus userStatus = mapVerificationStatus(verification.getStatus());
 
         User user = new User();
         user.setRole(Role.PHARMACY);
-        user.setStatus(isVerified ? UserStatus.APPROVED : UserStatus.PENDING_VERIFICATION);
+        user.setStatus(userStatus);
         user.setFullName(request.getFullName());
         user.setEmail(request.getEmail());
         user.setMobile(request.getMobile());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setVerificationMetadata(verification);   // ← persist full pipeline result
 
         RoleSpecificDetails details = new RoleSpecificDetails();
         details.setLicenseNumber(request.getLicenseNumber());
@@ -133,10 +165,52 @@ public class RegistrationService {
 
         userRepository.save(user);
 
+        String registrationMessage = buildRegistrationMessage("Pharmacy", verification, userStatus);
         return ApiResponse.<String>builder()
                 .success(true)
-                .message("Pharmacy registered successfully")
-                .data("User ID: " + user.getId())
+                .message(registrationMessage)
+                .data("User ID: " + user.getId()
+                        + " | Verification Score: " + verification.getOverallScore()
+                        + " | Status: " + verification.getStatus())
+                .build();
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * Maps the pipeline's string status to the UserStatus enum.
+     * VERIFIED          → APPROVED (can log in immediately)
+     * REVIEW_REQUIRED   → PENDING_VERIFICATION (admin must approve)
+     * REJECTED          → PENDING_VERIFICATION (admin can reject/override)
+     */
+    private UserStatus mapVerificationStatus(String pipelineStatus) {
+        return "VERIFIED".equals(pipelineStatus) ? UserStatus.APPROVED : UserStatus.PENDING_VERIFICATION;
+    }
+
+    /** Builds a user-friendly registration completion message. */
+    private String buildRegistrationMessage(String role, DocumentVerificationResult result, UserStatus status) {
+        if (status == UserStatus.APPROVED) {
+            return role + " registered and verified successfully. You may log in now.";
+        } else {
+            return role + " registered. Your document is under review (score: "
+                    + result.getOverallScore() + "/100). "
+                    + "You will be notified once an admin approves your account.";
+        }
+    }
+
+    /** Builds a placeholder result when no file was uploaded. */
+    private DocumentVerificationResult buildSkippedResult(String remarks) {
+        return DocumentVerificationResult.builder()
+                .status("REVIEW_REQUIRED")
+                .overallScore(0.0)
+                .ocrScore(0.0)
+                .sealDetected(false)
+                .signatureDetected(false)
+                .logoDetected(false)
+                .documentQualityScore(0.0)
+                .fieldMatched(false)
+                .reviewRemarks(remarks)
+                .verifiedAt(new java.util.Date())
                 .build();
     }
 

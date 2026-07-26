@@ -1,5 +1,6 @@
 package com.telemedicine.common.entity;
 
+import com.telemedicine.identity.verification.DocumentVerificationResult;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -36,6 +37,13 @@ public class User {
     private String documentUrl;
 
     private RoleSpecificDetails roleSpecificDetails;
+
+    /**
+     * Stores the full verification pipeline result for this user's submitted document.
+     * Populated for DOCTOR and HEALTH_WORKER roles.
+     * Null for PATIENT and PHARMACY if no document was verified.
+     */
+    private DocumentVerificationResult verificationMetadata;
 
     @CreatedDate
     private Date createdAt;

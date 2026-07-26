@@ -63,8 +63,33 @@ public class AdminController {
         User user = userRepository.findById(userId).orElseThrow();
         String status = body.get("status"); // APPROVED or REJECTED
         user.setStatus(UserStatus.valueOf(status));
+
+        // Update review remarks on the embedded verification metadata if provided
+        if (user.getVerificationMetadata() != null && body.containsKey("remarks")) {
+            user.getVerificationMetadata().setReviewRemarks(
+                    "Admin override: " + body.get("remarks")
+                    + " | Previous: " + user.getVerificationMetadata().getReviewRemarks());
+        }
+
         User saved = userRepository.save(user);
         saved.setPassword(null);
         return ResponseEntity.ok(ApiResponse.<User>builder().success(true).data(saved).build());
+    }
+
+    /** Returns the full verification pipeline result for a specific user (admin view) */
+    @GetMapping("/verification/{userId}")
+    public ResponseEntity<ApiResponse<Object>> getVerificationDetails(@PathVariable String userId) {
+        User user = userRepository.findById(userId).orElseThrow();
+        user.setPassword(null);
+        if (user.getVerificationMetadata() == null) {
+            return ResponseEntity.ok(ApiResponse.<Object>builder()
+                    .success(false)
+                    .message("No verification metadata found for this user.")
+                    .build());
+        }
+        return ResponseEntity.ok(ApiResponse.<Object>builder()
+                .success(true)
+                .data(user.getVerificationMetadata())
+                .build());
     }
 }
