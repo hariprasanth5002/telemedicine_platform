@@ -78,10 +78,10 @@ const DoctorDashboard = () => {
     finally { setActionLoading(p => ({ ...p, [apptId]: false })); }
   };
 
-  const pendingRequests = appointments.filter(a => a.status === 'PENDING');
+  const pendingRequests = appointments.filter(a => a.status === 'REQUESTED');
   const todayAppointments = appointments.filter(a => {
-    if (!a.appointmentDate) return false;
-    const d = new Date(a.appointmentDate);
+    if (!a.scheduledDate) return false;
+    const d = new Date(a.scheduledDate + 'T00:00:00');
     const today = new Date();
     return d.toDateString() === today.toDateString();
   });
@@ -108,9 +108,26 @@ const DoctorDashboard = () => {
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16, marginBottom: 28 }}>
           <StatCard icon={Users} label="Total Patients" value={patients.length} color="#0057a0" onClick={() => setTab('patients')} />
-          <StatCard icon={AlertCircle} label="Pending Requests" value={pendingRequests.length} color="#d97706" sub={pendingRequests.length > 0 ? 'Needs attention' : 'All clear'} onClick={() => setTab('requests')} />
-          <StatCard icon={Calendar} label="Today's Consultations" value={todayAppointments.length} color="#7c3aed" onClick={() => setTab('today')} />
+          <StatCard icon={AlertCircle} label="Pending Requests" value={pendingRequests.length} color="#d97706" sub={pendingRequests.length > 0 ? 'Needs attention' : 'All clear'} onClick={() => navigate('/doctor/appointments')} />
+          <StatCard icon={Calendar} label="Today's Appointments" value={todayAppointments.length} color="#7c3aed" onClick={() => navigate('/doctor/schedule')} />
           <StatCard icon={Stethoscope} label="Total Consultations" value={consultations.length} color="#16a34a" onClick={() => setTab('history')} />
+        </div>
+
+        {/* Quick navigation to new appointment pages */}
+        <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
+          <button onClick={() => navigate('/doctor/appointments')}
+            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', borderRadius: 12, border: '1.5px solid #0057a020', background: '#e8f4fd', color: '#0057a0', fontWeight: 700, cursor: 'pointer', fontSize: '0.875rem' }}>
+            <Bell size={15} /> Appointment Requests
+            {pendingRequests.length > 0 && (
+              <span style={{ background: '#0057a0', color: '#fff', borderRadius: 20, padding: '1px 8px', fontSize: '0.75rem', fontWeight: 700 }}>
+                {pendingRequests.length}
+              </span>
+            )}
+          </button>
+          <button onClick={() => navigate('/doctor/schedule')}
+            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', borderRadius: 12, border: '1.5px solid #7c3aed20', background: '#f5f3ff', color: '#7c3aed', fontWeight: 700, cursor: 'pointer', fontSize: '0.875rem' }}>
+            <Calendar size={15} /> My Schedule
+          </button>
         </div>
 
         {/* Tabs */}

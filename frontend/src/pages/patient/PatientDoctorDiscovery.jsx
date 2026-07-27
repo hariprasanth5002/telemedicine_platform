@@ -3,11 +3,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Filter, Star, MapPin, Clock, Stethoscope, BookOpen, ChevronDown, X, Calendar } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import { discoverDoctors, getDoctorProfile } from '../../services/doctorService';
-import { bookConsultationRequest } from '../../services/consultationService';
+import { requestAppointment } from '../../services/appointmentService';
 import { theme } from '../../theme/constants';
 
 const SPECIALIZATIONS = ['General Medicine', 'Cardiology', 'Dermatology', 'Orthopedics', 'Pediatrics', 'Gynecology', 'Neurology', 'ENT', 'Ophthalmology', 'Psychiatry', 'Dentistry'];
-const REQUEST_TYPES = ['IN_CLINIC', 'VIDEO', 'HOME_VISIT'];
+
+const CONSULTATION_TYPES = [
+  { value: 'CLINIC_VISIT',       label: 'Clinic Visit' },
+  { value: 'VIDEO_CONSULTATION', label: 'Video Consultation' },
+  { value: 'HOME_VISIT',         label: 'Home Visit' },
+];
 
 const DoctorCard = ({ doctor, onViewProfile, onBook }) => {
   const d = doctor.roleSpecificDetails || {};
@@ -107,23 +112,32 @@ const DoctorCard = ({ doctor, onViewProfile, onBook }) => {
 };
 
 const BookingModal = ({ doctor, onClose, onSuccess }) => {
-  const [form, setForm] = useState({ chiefComplaint: '', symptoms: [], preferredDate: '', requestType: 'IN_CLINIC' });
+  const [form, setForm] = useState({
+    consultationType: 'CLINIC_VISIT',
+    reasonForConsultation: '',
+    preferredDate: '',
+    patientNotes: '',
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const symptomOptions = ['Fever', 'Cough', 'Cold', 'Headache', 'Chest Pain', 'Breathing Difficulty', 'Fatigue', 'Vomiting', 'Diarrhea', 'Pain'];
-
-  const toggleSymptom = (s) => {
-    setForm(f => ({ ...f, symptoms: f.symptoms.includes(s) ? f.symptoms.filter(x => x !== s) : [...f.symptoms, s] }));
-  };
 
   const handleSubmit = async () => {
-    if (!form.chiefComplaint) { setError('Please describe your chief complaint.'); return; }
+    if (!form.reasonForConsultation.trim()) {
+      setError('Please describe your reason for consultation.');
+      return;
+    }
     try {
       setLoading(true);
-      await bookConsultationRequest({ ...form, doctorId: doctor.id });
+      await requestAppointment({
+        doctorId: doctor.id,
+        consultationType: form.consultationType,
+        reasonForConsultation: form.reasonForConsultation,
+        preferredDate: form.preferredDate || null,
+        patientNotes: form.patientNotes,
+      });
       onSuccess();
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to book consultation.');
+      setError(e.response?.data?.message || 'Failed to submit appointment request.');
     } finally {
       setLoading(false);
     }
@@ -137,87 +151,82 @@ const BookingModal = ({ doctor, onClose, onSuccess }) => {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
           <div>
-            <h2 style={{ margin: 0, color: '#1a1a2e' }}>Book Consultation</h2>
+            <h2 style={{ margin: 0, color: '#1a1a2e' }}>Request Appointment</h2>
             <p style={{ margin: '4px 0 0', color: '#666', fontSize: '0.9rem' }}>with Dr. {doctor?.fullName}</p>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#888' }}><X size={22} /></button>
+        </div>
+
+        <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 12, padding: '12px 14px', marginBottom: 20, fontSize: '0.85rem', color: '#0369a1' }}>
+          Your request will be reviewed by the doctor who will schedule a suitable time for you.
         </div>
 
         {error && <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 10, padding: '10px 14px', color: '#dc2626', marginBottom: 16, fontSize: '0.875rem' }}>{error}</div>}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div>
-            <label style={labelStyle}>Chief Complaint *</label>
+            <label style={labelStyle}>Consultation Type *</label>
+            <div style={{ display: 'flex', gap: 10 }}>
+              {CONSULTATION_TYPES.map(t => (
+                <button key={t.value} onClick={() => setForm(f => ({ ...f, consultationType: t.value }))}
+                  style={{
+                    flex: 1, padding: '9px 8px', borderRadius: 10, cursor: 'pointer',
+                    fontSize: '0.82rem', fontWeight: 600, transition: 'all 0.15s',
+                    border: form.consultationType === t.value ? '2px solid #0057a0' : '1.5px solid #e0e0e0',
+                    background: form.consultationType === t.value ? '#e8f4fd' : '#f9f9f9',
+                    color: form.consultationType === t.value ? '#0057a0' : '#555',
+                  }}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label style={labelStyle}>Reason for Consultation *</label>
             <textarea
-              value={form.chiefComplaint}
-              onChange={e => setForm(f => ({ ...f, chiefComplaint: e.target.value }))}
+              value={form.reasonForConsultation}
+              onChange={e => setForm(f => ({ ...f, reasonForConsultation: e.target.value }))}
               rows={3}
-              placeholder="Briefly describe your main health concern..."
+              placeholder="Describe your main health concern or reason for this appointment…"
               style={{ ...inputStyle, resize: 'vertical' }}
             />
           </div>
 
           <div>
-            <label style={labelStyle}>Symptoms (select all that apply)</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {symptomOptions.map(s => (
-                <button
-                  key={s}
-                  onClick={() => toggleSymptom(s)}
-                  style={{
-                    padding: '5px 14px', borderRadius: 20, fontSize: '0.82rem', cursor: 'pointer',
-                    border: form.symptoms.includes(s) ? '1.5px solid #0057a0' : '1.5px solid #e0e0e0',
-                    background: form.symptoms.includes(s) ? '#e8f4fd' : '#f9f9f9',
-                    color: form.symptoms.includes(s) ? '#0057a0' : '#555', fontWeight: form.symptoms.includes(s) ? 600 : 400,
-                  }}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+            <label style={labelStyle}>Preferred Date <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional — doctor will confirm)</span></label>
+            <input type="date" value={form.preferredDate}
+              min={new Date().toISOString().split('T')[0]}
+              onChange={e => setForm(f => ({ ...f, preferredDate: e.target.value }))}
+              style={inputStyle} />
           </div>
 
           <div>
-            <label style={labelStyle}>Preferred Date</label>
-            <input type="date" value={form.preferredDate} onChange={e => setForm(f => ({ ...f, preferredDate: e.target.value }))} style={inputStyle} />
+            <label style={labelStyle}>Additional Notes / Symptoms <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span></label>
+            <textarea
+              value={form.patientNotes}
+              onChange={e => setForm(f => ({ ...f, patientNotes: e.target.value }))}
+              rows={2}
+              placeholder="Any symptoms, ongoing medications, or context for the doctor…"
+              style={{ ...inputStyle, resize: 'vertical' }}
+            />
           </div>
 
-          <div>
-            <label style={labelStyle}>Consultation Type</label>
-            <div style={{ display: 'flex', gap: 10 }}>
-              {REQUEST_TYPES.map(t => (
-                <button
-                  key={t}
-                  onClick={() => setForm(f => ({ ...f, requestType: t }))}
-                  style={{
-                    flex: 1, padding: '8px', borderRadius: 10, cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600,
-                    border: form.requestType === t ? '2px solid #0057a0' : '1.5px solid #e0e0e0',
-                    background: form.requestType === t ? '#e8f4fd' : '#f9f9f9',
-                    color: form.requestType === t ? '#0057a0' : '#555',
-                  }}
-                >
-                  {t.replace('_', ' ')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
+          <button onClick={handleSubmit} disabled={loading}
             style={{
               padding: '13px', borderRadius: 12, border: 'none',
               background: loading ? '#ccc' : 'linear-gradient(135deg, #0057a0, #00b4d8)',
-              color: '#fff', fontWeight: 700, fontSize: '1rem', cursor: loading ? 'not-allowed' : 'pointer', marginTop: 8,
-            }}
-          >
-            {loading ? 'Booking...' : 'Confirm Booking'}
+              color: '#fff', fontWeight: 700, fontSize: '1rem',
+              cursor: loading ? 'not-allowed' : 'pointer', marginTop: 4,
+            }}>
+            {loading ? 'Submitting…' : 'Submit Appointment Request'}
           </button>
         </div>
       </motion.div>
     </div>
   );
 };
+
 
 const inputStyle = { width: '100%', padding: '11px 14px', borderRadius: 10, border: '1.5px solid #e0e0e0', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none', fontFamily: 'inherit', transition: 'border-color 0.2s' };
 const labelStyle = { display: 'block', fontSize: '0.83rem', fontWeight: 600, color: '#444', marginBottom: 6 };
@@ -277,7 +286,7 @@ const PatientDoctorDiscovery = () => {
               initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
               style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12, padding: '12px 20px', marginBottom: 20, color: '#16a34a', fontWeight: 600 }}
             >
-              ✅ Consultation request sent successfully! The doctor will respond shortly.
+              ✅ Appointment request submitted! The doctor will schedule a time and notify you to confirm.
             </motion.div>
           )}
         </AnimatePresence>

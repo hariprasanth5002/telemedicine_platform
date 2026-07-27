@@ -20,11 +20,14 @@ import PatientPrescriptions from '../pages/patient/PatientPrescriptions';
 import PatientInvoices from '../pages/patient/PatientInvoices';
 import PatientPharmacy from '../pages/patient/PatientPharmacy';
 import NotificationsPage from '../pages/patient/NotificationsPage';
+import PatientAppointments from '../pages/patient/PatientAppointments';
 
 import DoctorDashboard from '../pages/doctor/DoctorDashboard';
 import PatientWorkspace from '../pages/doctor/PatientWorkspace';
 import ActiveConsultation from '../pages/doctor/ActiveConsultation';
 import AuditLogPage from '../pages/doctor/AuditLogPage';
+import DoctorAppointmentRequests from '../pages/doctor/DoctorAppointmentRequests';
+import DoctorSchedule from '../pages/doctor/DoctorSchedule';
 
 import HealthWorkerDashboard from '../pages/healthworker/HealthWorkerDashboard';
 import PharmacyDashboard from '../pages/pharmacy/PharmacyDashboard';
@@ -64,12 +67,15 @@ const AppRouter = () => (
     <Route path="/patient/centers"        element={<P role="PATIENT"><ComingSoon /></P>} />
     <Route path="/patient/profile"        element={<P role="PATIENT"><ProfileSettings /></P>} />
     <Route path="/patient/notifications"  element={<P role="PATIENT"><NotificationsPage /></P>} />
+    <Route path="/patient/appointments"   element={<P role="PATIENT"><PatientAppointments /></P>} />
 
     {/* ── Doctor ── */}
     <Route path="/doctor/dashboard"       element={<P role="DOCTOR"><DoctorDashboard /></P>} />
     <Route path="/doctor/patient/:id"     element={<P role="DOCTOR"><PatientWorkspace /></P>} />
     <Route path="/doctor/consultation/:consultationId" element={<P role="DOCTOR"><ActiveConsultation /></P>} />
-    <Route path="/doctor/audit-logs"     element={<P role="DOCTOR"><AuditLogPage /></P>} />
+    <Route path="/doctor/audit-logs"      element={<P role="DOCTOR"><AuditLogPage /></P>} />
+    <Route path="/doctor/appointments"    element={<P role="DOCTOR"><DoctorAppointmentRequests /></P>} />
+    <Route path="/doctor/schedule"        element={<P role="DOCTOR"><DoctorSchedule /></P>} />
     <Route path="/doctor/profile"         element={<P role="DOCTOR"><ProfileSettings /></P>} />
 
     {/* ── Health Worker ── */}
