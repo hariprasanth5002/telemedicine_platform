@@ -221,6 +221,117 @@ public class NotificationService {
                 "APPOINTMENT_CONFIRMED", appointmentId);
     }
 
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Health Worker Visit lifecycle notifications
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Step 1 — Patient submits visit request → notify health worker.
+     */
+    public void notifyNewVisitRequest(String hwId, String patientId, String visitId) {
+        createNotification(
+                hwId,
+                "New Visit Request",
+                "A patient has submitted a new visit request. Review and schedule a time.",
+                "VISIT_REQUEST",
+                visitId
+        );
+    }
+
+    /**
+     * Step 2 — Health Worker schedules visit → notify patient to confirm.
+     */
+    public void notifyVisitScheduled(String patientId, String hwId, String visitId,
+                                     LocalDate date, String time) {
+        createNotification(
+                patientId,
+                "Visit Scheduled — Action Required",
+                "Your health worker has scheduled a visit for "
+                        + formatDate(date) + " at " + time
+                        + ". Please confirm or decline.",
+                "VISIT_SCHEDULED",
+                visitId
+        );
+    }
+
+    /**
+     * Step 3a — Patient confirms → notify health worker.
+     */
+    public void notifyPatientVisitConfirmed(String hwId, String patientId, String visitId,
+                                            LocalDate date, String time) {
+        createNotification(
+                hwId,
+                "Visit Confirmed by Patient",
+                "The patient has confirmed the visit on "
+                        + formatDate(date) + " at " + time + ".",
+                "VISIT_CONFIRMED",
+                visitId
+        );
+    }
+
+    /**
+     * Step 3b — Patient declines → notify health worker.
+     */
+    public void notifyPatientVisitDeclined(String hwId, String patientId, String visitId) {
+        createNotification(
+                hwId,
+                "Visit Declined by Patient",
+                "The patient has declined the scheduled visit. The time slot is now free.",
+                "VISIT_DECLINED",
+                visitId
+        );
+    }
+
+    /**
+     * Patient cancels → notify health worker.
+     */
+    public void notifyVisitCancelledByPatient(String hwId, String patientId,
+                                               String visitId, String reason) {
+        String msg = "A patient has cancelled their visit request.";
+        if (reason != null && !reason.isBlank()) msg += " Reason: " + reason;
+        createNotification(
+                hwId,
+                "Visit Cancelled by Patient",
+                msg,
+                "VISIT_CANCELLED",
+                visitId
+        );
+    }
+
+    /**
+     * Health Worker cancels → notify patient.
+     */
+    public void notifyVisitCancelledByHW(String patientId, String hwId,
+                                          String visitId, String reason) {
+        String msg = "Your scheduled visit has been cancelled by the health worker.";
+        if (reason != null && !reason.isBlank()) msg += " Reason: " + reason;
+        msg += " You may submit a new visit request.";
+        createNotification(
+                patientId,
+                "Visit Cancelled by Health Worker",
+                msg,
+                "VISIT_CANCELLED",
+                visitId
+        );
+    }
+
+    /**
+     * Health Worker reschedules → notify patient to confirm new slot.
+     */
+    public void notifyVisitRescheduled(String patientId, String hwId, String visitId,
+                                       LocalDate date, String time) {
+        createNotification(
+                patientId,
+                "Visit Rescheduled — Action Required",
+                "Your health worker has rescheduled the visit to "
+                        + formatDate(date) + " at " + time
+                        + ". Please confirm or decline the new time.",
+                "VISIT_RESCHEDULED",
+                visitId
+        );
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Utility
     // ─────────────────────────────────────────────────────────────────────────
@@ -233,3 +344,4 @@ public class NotificationService {
                 + " " + date.getYear();
     }
 }
+

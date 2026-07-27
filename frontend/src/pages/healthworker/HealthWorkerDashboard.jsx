@@ -1,30 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, Users, UserPlus, Activity, Calendar, CheckCircle, Clock, Search, X } from 'lucide-react';
+import { Home, Users, UserPlus, Activity, Calendar, Clock, Search, X, CheckCircle, Navigation, ChevronRight, FileText } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout';
-import { registerPatientByHealthWorker, logHealthWorkerVisit, getMyHealthWorkerVisits } from '../../services/healthWorkerService';
+import { registerPatientByHealthWorker } from '../../services/healthWorkerService';
+import { getHwRequests, getHwDayPlan } from '../../services/visitService';
 import api from '../../services/api';
 
 const HealthWorkerDashboard = () => {
-  const [visits, setVisits] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [todayVisits, setTodayVisits] = useState([]);
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showRegModal, setShowRegModal] = useState(false);
-  const [showVisitModal, setShowVisitModal] = useState(false);
-  const [selectedPatient, setSelectedPatient] = useState(null);
 
   const localUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const navigate = useNavigate();
 
   // Registration Form
   const [regForm, setRegForm] = useState({ fullName: '', email: '', mobile: '', password: 'Patient@123' });
   const [regStatus, setRegStatus] = useState('');
-
-  // Field Visit Form
-  const [visitForm, setVisitForm] = useState({
-    villageName: '', purpose: 'ROUTINE_CHECKUP',
-    bloodPressure: '120/80', pulse: 72, sugar: 95, temperature: 98.6, oxygenSaturation: 98, height: 165, weight: 65,
-    symptoms: '', lifestyleNotes: '', familyHistory: '', riskLevel: 'LOW', immunizationDetails: '', pregnancyDetails: '', patientEducationNotes: ''
-  });
 
   useEffect(() => {
     fetchData();
@@ -33,11 +28,14 @@ const HealthWorkerDashboard = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [vRes, pRes] = await Promise.allSettled([
-        getMyHealthWorkerVisits(),
+      const todayStr = new Date().toISOString().split('T')[0];
+      const [rRes, dayRes, pRes] = await Promise.allSettled([
+        getHwRequests(),
+        getHwDayPlan(todayStr),
         api.get('/health-worker/patients'),
       ]);
-      if (vRes.status === 'fulfilled') setVisits(vRes.value?.data || []);
+      if (rRes.status === 'fulfilled') setRequests(rRes.value?.data || []);
+      if (dayRes.status === 'fulfilled') setTodayVisits(dayRes.value?.data || []);
       if (pRes.status === 'fulfilled') setPatients(pRes.value?.data?.data || []);
     } catch (e) {
       console.error(e);
@@ -62,93 +60,87 @@ const HealthWorkerDashboard = () => {
     }
   };
 
-  const handleLogVisit = async (e) => {
-    e.preventDefault();
-    if (!selectedPatient) return;
-    try {
-      const payload = {
-        patientId: selectedPatient.id,
-        villageName: visitForm.villageName,
-        purpose: visitForm.purpose,
-        fieldVitals: {
-          bloodPressure: visitForm.bloodPressure,
-          pulse: Number(visitForm.pulse),
-          sugar: Number(visitForm.sugar),
-          temperature: Number(visitForm.temperature),
-          oxygenSaturation: Number(visitForm.oxygenSaturation),
-          height: Number(visitForm.height),
-          weight: Number(visitForm.weight),
-          bmi: Number((visitForm.weight / ((visitForm.height / 100) ** 2)).toFixed(1)),
-        },
-        recordedSymptoms: visitForm.symptoms ? visitForm.symptoms.split(',').map(s => s.trim()) : [],
-        lifestyleNotes: visitForm.lifestyleNotes,
-        familyHistory: visitForm.familyHistory,
-        riskLevel: visitForm.riskLevel,
-        immunizationDetails: visitForm.immunizationDetails,
-        pregnancyDetails: visitForm.pregnancyDetails,
-        patientEducationNotes: visitForm.patientEducationNotes,
-      };
-      await logHealthWorkerVisit(payload);
-      setShowVisitModal(false);
-      fetchData();
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  const pendingRequests = requests.filter(r => r.status === 'REQUESTED');
+  const confirmedVisits = requests.filter(r => r.status === 'CONFIRMED');
 
   return (
     <DashboardLayout user={localUser}>
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 24px' }}>
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
           <div>
             <h1 style={{ margin: '0 0 6px', color: '#1a1a2e', fontSize: '2rem', fontWeight: 800 }}>Health Worker Field Dashboard</h1>
-            <p style={{ margin: 0, color: '#64748b' }}>Manage rural field visits, patient registrations, and field vitals collection.</p>
+            <p style={{ margin: 0, color: '#64748b' }}>Daily visit planning, home visit scheduling, and patient registration.</p>
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={() => setShowRegModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 20px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #0057a0, #00b4d8)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
               <UserPlus size={16} /> Register Patient
             </button>
-            <button onClick={() => setShowVisitModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 20px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-              <Activity size={16} /> Log Field Vitals
+            <button onClick={() => navigate('/health-worker/daily-planner')} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 20px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+              <Calendar size={16} /> Daily Visit Planner
             </button>
           </div>
         </div>
 
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16, marginBottom: 28 }}>
-          <StatCard icon={Home} label="Total Field Visits" value={visits.length} color="#0057a0" />
-          <StatCard icon={Users} label="Registered Patients" value={patients.length} color="#16a34a" />
-          <StatCard icon={Clock} label="High Risk Patients" value={visits.filter(v => v.riskLevel === 'HIGH' || v.riskLevel === 'CRITICAL').length} color="#dc2626" />
+          <StatCard icon={Clock} label="Pending Requests" value={pendingRequests.length} color="#d97706" onClick={() => navigate('/health-worker/visit-requests')} />
+          <StatCard icon={Calendar} label="Today's Visits" value={todayVisits.length} color="#0057a0" onClick={() => navigate('/health-worker/daily-planner')} />
+          <StatCard icon={CheckCircle} label="Confirmed Visits" value={confirmedVisits.length} color="#16a34a" onClick={() => navigate('/health-worker/visit-requests')} />
+          <StatCard icon={Users} label="Registered Patients" value={patients.length} color="#9333ea" />
         </div>
 
-        {/* Field Visits Queue */}
+        {/* Quick Nav Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 28 }}>
+          <div
+            onClick={() => navigate('/health-worker/visit-requests')}
+            style={{ background: '#fff', borderRadius: 16, padding: '24px', boxShadow: '0 2px 10px rgba(0,0,0,0.04)', border: '1px solid #e2e8f0', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>Visit Requests Manager</div>
+              <div style={{ fontSize: '0.88rem', color: '#64748b' }}>Review patient requests, assign dates and times, send schedule confirmations.</div>
+            </div>
+            <ChevronRight size={24} color="#0057a0" />
+          </div>
+
+          <div
+            onClick={() => navigate('/health-worker/daily-planner')}
+            style={{ background: '#fff', borderRadius: 16, padding: '24px', boxShadow: '0 2px 10px rgba(0,0,0,0.04)', border: '1px solid #e2e8f0', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>Daily Visit Planner</div>
+              <div style={{ fontSize: '0.88rem', color: '#64748b' }}>Order visits chronologically for daily route execution (EN_ROUTE to COMPLETED).</div>
+            </div>
+            <ChevronRight size={24} color="#16a34a" />
+          </div>
+        </div>
+
+        {/* Today's Schedule Overview */}
         <div style={{ background: '#fff', borderRadius: 16, padding: '24px', boxShadow: '0 2px 10px rgba(0,0,0,0.04)', border: '1px solid #e2e8f0' }}>
-          <h2 style={{ margin: '0 0 16px', color: '#0f172a', fontSize: '1.25rem' }}>Recent Field Visits & Reports</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <h2 style={{ margin: 0, color: '#0f172a', fontSize: '1.25rem' }}>Today's Planned Visits</h2>
+            <button onClick={() => navigate('/health-worker/daily-planner')} style={{ border: 'none', background: 'none', color: '#0057a0', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem' }}>View Full Planner →</button>
+          </div>
+
           {loading ? (
-            <p style={{ color: '#64748b' }}>Loading field visit reports...</p>
-          ) : visits.length === 0 ? (
+            <p style={{ color: '#64748b' }}>Loading today's visits...</p>
+          ) : todayVisits.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
               <Home size={48} color="#cbd5e1" style={{ marginBottom: 12 }} />
-              <p>No field visit reports logged yet. Click "Log Field Vitals" above.</p>
+              <p>No visits scheduled for today. Check visit requests to schedule slots.</p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {visits.map(v => (
+              {todayVisits.map(v => (
                 <div key={v.id} style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #f1f5f9', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontWeight: 700, color: '#1e293b' }}>Village: {v.villageName || 'N/A'} • {v.purpose}</div>
+                    <div style={{ fontWeight: 700, color: '#1e293b' }}>{v.scheduledTime} • {v.visitType?.replace(/_/g, ' ')}</div>
                     <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: 4 }}>
-                      Date: {new Date(v.visitDate || v.createdAt).toLocaleDateString()} | Risk Level: <span style={{ fontWeight: 700, color: v.riskLevel === 'HIGH' ? '#dc2626' : '#16a34a' }}>{v.riskLevel || 'LOW'}</span>
+                      Address: {v.patientAddress} | Reason: {v.reasonForVisit}
                     </div>
-                    {v.fieldVitals && (
-                      <div style={{ fontSize: '0.85rem', color: '#334155', marginTop: 6, background: '#fff', padding: '6px 12px', borderRadius: 6, display: 'inline-block' }}>
-                        BP: <strong>{v.fieldVitals.bloodPressure}</strong> | Sugar: <strong>{v.fieldVitals.sugar} mg/dL</strong> | SpO2: <strong>{v.fieldVitals.oxygenSaturation}%</strong>
-                      </div>
-                    )}
                   </div>
                   <span style={{ padding: '4px 12px', borderRadius: 20, background: '#f0fdf4', color: '#16a34a', fontSize: '0.8rem', fontWeight: 700 }}>
-                    COMPLETED
+                    {v.status}
                   </span>
                 </div>
               ))}
@@ -189,73 +181,14 @@ const HealthWorkerDashboard = () => {
             </div>
           )}
         </AnimatePresence>
-
-        {/* Field Vitals Modal */}
-        <AnimatePresence>
-          {showVisitModal && (
-            <div style={overlayStyle}>
-              <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} style={{ ...modalStyle, maxWidth: 640 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                  <h2 style={{ margin: 0 }}>Log Field Visit & Vitals</h2>
-                  <button onClick={() => setShowVisitModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
-                </div>
-                <form onSubmit={handleLogVisit} style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: '75vh', overflowY: 'auto' }}>
-                  <div>
-                    <label style={labelStyle}>Select Patient *</label>
-                    <select required value={selectedPatient?.id || ''} onChange={e => setSelectedPatient(patients.find(p => p.id === e.target.value))} style={inputStyle}>
-                      <option value="">-- Choose Patient --</option>
-                      {patients.filter(p => p.role === 'PATIENT').map(p => <option key={p.id} value={p.id}>{p.fullName} ({p.mobile || p.email})</option>)}
-                    </select>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <div>
-                      <label style={labelStyle}>Village Name</label>
-                      <input value={visitForm.villageName} onChange={e => setVisitForm({ ...visitForm, villageName: e.target.value })} style={inputStyle} placeholder="Village / Area" />
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Risk Level</label>
-                      <select value={visitForm.riskLevel} onChange={e => setVisitForm({ ...visitForm, riskLevel: e.target.value })} style={inputStyle}>
-                        <option value="LOW">Low Risk</option>
-                        <option value="MODERATE">Moderate Risk</option>
-                        <option value="HIGH">High Risk</option>
-                        <option value="CRITICAL">Critical Risk</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <h4 style={{ margin: '10px 0 0', color: '#0057a0' }}>Field Vitals</h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-                    <div><label style={labelStyle}>Blood Pressure</label><input value={visitForm.bloodPressure} onChange={e => setVisitForm({ ...visitForm, bloodPressure: e.target.value })} style={inputStyle} /></div>
-                    <div><label style={labelStyle}>Pulse (bpm)</label><input type="number" value={visitForm.pulse} onChange={e => setVisitForm({ ...visitForm, pulse: e.target.value })} style={inputStyle} /></div>
-                    <div><label style={labelStyle}>Sugar (mg/dL)</label><input type="number" value={visitForm.sugar} onChange={e => setVisitForm({ ...visitForm, sugar: e.target.value })} style={inputStyle} /></div>
-                    <div><label style={labelStyle}>SpO2 (%)</label><input type="number" value={visitForm.oxygenSaturation} onChange={e => setVisitForm({ ...visitForm, oxygenSaturation: e.target.value })} style={inputStyle} /></div>
-                    <div><label style={labelStyle}>Temp (°F)</label><input type="number" value={visitForm.temperature} onChange={e => setVisitForm({ ...visitForm, temperature: e.target.value })} style={inputStyle} /></div>
-                    <div><label style={labelStyle}>Weight (kg)</label><input type="number" value={visitForm.weight} onChange={e => setVisitForm({ ...visitForm, weight: e.target.value })} style={inputStyle} /></div>
-                  </div>
-
-                  <div>
-                    <label style={labelStyle}>Symptoms / Observations</label>
-                    <input value={visitForm.symptoms} onChange={e => setVisitForm({ ...visitForm, symptoms: e.target.value })} style={inputStyle} placeholder="Fever, Cough, Dizziness" />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Patient Advice / Education Notes</label>
-                    <textarea value={visitForm.patientEducationNotes} onChange={e => setVisitForm({ ...visitForm, patientEducationNotes: e.target.value })} rows={2} style={{ ...inputStyle, resize: 'vertical' }} placeholder="Advice given to patient..." />
-                  </div>
-
-                  <button type="submit" style={{ padding: 12, borderRadius: 10, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 700, cursor: 'pointer', marginTop: 10 }}>Save Visit & Vitals</button>
-                </form>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
       </div>
     </DashboardLayout>
   );
 };
 
-const StatCard = ({ icon: Icon, label, value, color }) => (
-  <div style={{ background: '#fff', borderRadius: 16, padding: '20px 24px', boxShadow: '0 2px 10px rgba(0,0,0,0.04)', border: '1px solid #e8f0fe', display: 'flex', alignItems: 'center', gap: 16 }}>
-    <div style={{ width: 48, height: 48, borderRadius: 12, background: `${color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+const StatCard = ({ icon: Icon, label, value, color, onClick }) => (
+  <div onClick={onClick} style={{ background: '#fff', borderRadius: 16, padding: '20px 24px', boxShadow: '0 2px 10px rgba(0,0,0,0.04)', border: '1px solid #e8f0fe', display: 'flex', alignItems: 'center', gap: 16, cursor: onClick ? 'pointer' : 'default' }}>
+    <div style={{ width: 48, height: 48, borderRadius: 12, background: color + '15', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Icon size={24} color={color} />
     </div>
     <div>

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute';
 
@@ -30,6 +30,8 @@ import DoctorAppointmentRequests from '../pages/doctor/DoctorAppointmentRequests
 import DoctorSchedule from '../pages/doctor/DoctorSchedule';
 
 import HealthWorkerDashboard from '../pages/healthworker/HealthWorkerDashboard';
+import HealthWorkerVisitRequests from '../pages/healthworker/HealthWorkerVisitRequests';
+import HealthWorkerDailyPlanner from '../pages/healthworker/HealthWorkerDailyPlanner';
 import PharmacyDashboard from '../pages/pharmacy/PharmacyDashboard';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 
@@ -79,8 +81,10 @@ const AppRouter = () => (
     <Route path="/doctor/profile"         element={<P role="DOCTOR"><ProfileSettings /></P>} />
 
     {/* ── Health Worker ── */}
-    <Route path="/health-worker/dashboard" element={<P role="HEALTH_WORKER"><HealthWorkerDashboard /></P>} />
-    <Route path="/health-worker/profile"   element={<P role="HEALTH_WORKER"><ProfileSettings /></P>} />
+    <Route path="/health-worker/dashboard"      element={<P role="HEALTH_WORKER"><HealthWorkerDashboard /></P>} />
+    <Route path="/health-worker/visit-requests" element={<P role="HEALTH_WORKER"><HealthWorkerVisitRequests /></P>} />
+    <Route path="/health-worker/daily-planner"  element={<P role="HEALTH_WORKER"><HealthWorkerDailyPlanner /></P>} />
+    <Route path="/health-worker/profile"        element={<P role="HEALTH_WORKER"><ProfileSettings /></P>} />
 
     {/* ── Pharmacy ── */}
     <Route path="/pharmacy/dashboard"     element={<P role="PHARMACY"><PharmacyDashboard /></P>} />

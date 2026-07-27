@@ -113,6 +113,7 @@ public class WebSecurityConfig {
                     .requestMatchers(
                         "/api/v1/consultations/**",
                         "/api/v1/appointments/**",
+                        "/api/v1/hw-visits/**",
                         "/api/v1/investigations/**",
                         "/api/v1/prescriptions/**",
                         "/api/v1/health-records/**",
