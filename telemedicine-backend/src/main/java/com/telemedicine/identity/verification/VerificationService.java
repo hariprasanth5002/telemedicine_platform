@@ -8,28 +8,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ArrayList;
 
 /**
  * Multi-stage document verification pipeline.
  *
  * Stage 1 — OCR / Text Extraction  : extract text from PDF (direct + OCR fallback)
- * Stage 2 — Field Matching          : check that the registration number appears in text
+ * Stage 2 — Field Matching          : check that the provided fields appear in text
  * Stage 3 — Seal Detection          : image-based analysis for circular/oval stamp patterns
  * Stage 4 — Signature Detection     : detect cursive ink trace region below main body text
  * Stage 5 — Logo Detection          : detect a high-contrast emblem/letterhead region
  * Stage 6 — Quality Assessment      : sharpness (Laplacian variance) + contrast analysis
- * Stage 7 — Weighted Scoring        : compute overall score → classify as VERIFIED / REVIEW_REQUIRED / REJECTED
- *
- * Thresholds:
- *   VERIFIED         ≥ 70 (all main checks pass)
- *   REVIEW_REQUIRED  40–69
- *   REJECTED         < 40
+ * Stage 7 — Strict Status Gating    : classify as VERIFIED / REVIEW_REQUIRED / REJECTED based on mandatory field matches
  */
 @Service
 public class VerificationService {
@@ -40,10 +38,6 @@ public class VerificationService {
     private static final double W_SIGNATURE = 20.0;
     private static final double W_LOGO      = 10.0;
     private static final double W_QUALITY   = 10.0;
-
-    // ── Classification thresholds ────────────────────────────────────────────
-    private static final double THRESHOLD_VERIFIED  = 70.0;
-    private static final double THRESHOLD_REVIEW    = 40.0;
 
     // ── Tesseract data paths ─────────────────────────────────────────────────
     private static final String[] TESSERACT_PATHS = {
@@ -60,14 +54,14 @@ public class VerificationService {
     /**
      * Run the full verification pipeline on the uploaded document.
      *
-     * @param file           the uploaded PDF certificate / government ID
-     * @param expectedValue  the field to match (e.g. medical reg. number, employee ID)
-     * @return               a rich {@link DocumentVerificationResult} with all scores
+     * @param file            the uploaded PDF certificate / government ID
+     * @param mandatoryFields key-value pairs of fields that MUST match
+     * @param optionalFields  key-value pairs of fields that are nice to match
+     * @return                a rich {@link DocumentVerificationResult}
      */
-    public DocumentVerificationResult verify(MultipartFile file, String expectedValue) {
+    public DocumentVerificationResult verify(MultipartFile file, Map<String, String> mandatoryFields, Map<String, String> optionalFields) {
         DocumentVerificationResult.DocumentVerificationResultBuilder result =
                 DocumentVerificationResult.builder()
-                        .expectedValue(expectedValue)
                         .verifiedAt(new Date());
 
         if (file == null || file.isEmpty()) {
@@ -106,13 +100,51 @@ public class VerificationService {
             System.out.println(extractedText);
 
             // ── Stage 2: Field Matching ──────────────────────────────────────
-            boolean fieldMatched = matchField(extractedText, expectedValue);
-            double ocrScore      = computeOcrScore(extractedText, expectedValue, fieldMatched);
+            Map<String, Boolean> fieldMatchResults = new HashMap<>();
+            List<String> missingFields = new ArrayList<>();
+            List<String> mismatchedFields = new ArrayList<>();
+
+            System.out.println("========== FIELD COMPARISON ==========");
+            int totalFields = 0;
+            int matchedFields = 0;
+
+            if (mandatoryFields != null) {
+                for (Map.Entry<String, String> entry : mandatoryFields.entrySet()) {
+                    boolean matched = matchField(extractedText, entry.getValue());
+                    fieldMatchResults.put(entry.getKey(), matched);
+                    totalFields++;
+                    System.out.println("[MANDATORY] " + entry.getKey() + " (" + entry.getValue() + ") -> " + (matched ? "MATCH" : "MISMATCH"));
+                    if (!matched) {
+                        missingFields.add(entry.getKey());
+                        mismatchedFields.add(entry.getKey());
+                    } else {
+                        matchedFields++;
+                    }
+                }
+            }
+
+            if (optionalFields != null) {
+                for (Map.Entry<String, String> entry : optionalFields.entrySet()) {
+                    boolean matched = matchField(extractedText, entry.getValue());
+                    fieldMatchResults.put(entry.getKey(), matched);
+                    totalFields++;
+                    System.out.println("[OPTIONAL] " + entry.getKey() + " (" + entry.getValue() + ") -> " + (matched ? "MATCH" : "MISMATCH"));
+                    if (!matched) {
+                        mismatchedFields.add(entry.getKey());
+                    } else {
+                        matchedFields++;
+                    }
+                }
+            }
+
+            double ocrScore = computeOcrScore(extractedText, totalFields, matchedFields);
 
             result.extractedText(extractedText.length() > 2000
                     ? extractedText.substring(0, 2000) + "…"
                     : extractedText)
-                  .fieldMatched(fieldMatched)
+                  .fieldMatchResults(fieldMatchResults)
+                  .missingFields(missingFields)
+                  .mismatchedFields(mismatchedFields)
                   .ocrScore(ocrScore);
 
             // ── Render first page for image analysis ─────────────────────────
@@ -139,16 +171,20 @@ public class VerificationService {
                   .logoDetected(logoDetected)
                   .documentQualityScore(qualityScore);
 
-            // ── Stage 7: Weighted Score & Classification ─────────────────────
+            // ── Stage 7: Weighted Score & Strict Classification ─────────────────────
             double overall = computeOverallScore(ocrScore,
                     sealDetected ? 100.0 : 0.0,
                     signatureDetected ? 100.0 : 0.0,
                     logoDetected ? 100.0 : 0.0,
                     qualityScore);
 
-            String status = classify(overall);
-            String remarks = buildRemarks(status, fieldMatched, sealDetected, signatureDetected,
-                    logoDetected, qualityScore, ocrScore);
+            String status = classify(missingFields);
+            String remarks = buildRemarks(status, missingFields, mismatchedFields, sealDetected, signatureDetected, logoDetected, qualityScore, ocrScore);
+
+            System.out.println("========== VERIFICATION DECISION ==========");
+            System.out.println("Status: " + status);
+            System.out.println("Overall Score: " + round2(overall));
+            System.out.println("Missing Mandatory Fields: " + missingFields);
 
             return result
                     .overallScore(round2(overall))
@@ -158,6 +194,7 @@ public class VerificationService {
 
         } catch (Exception e) {
             System.err.println("[VerificationService] Pipeline error: " + e.getMessage());
+            e.printStackTrace();
             return result
                     .status("REVIEW_REQUIRED")
                     .overallScore(40.0)
@@ -171,11 +208,12 @@ public class VerificationService {
     }
 
     /**
-     * Backward-compatible boolean wrapper used by RegistrationService.
-     * Returns true only when status == VERIFIED.
+     * Backward-compatible boolean wrapper (deprecated).
      */
     public boolean verifyDocument(MultipartFile file, String expectedValue) {
-        DocumentVerificationResult r = verify(file, expectedValue);
+        Map<String, String> m = new HashMap<>();
+        if (expectedValue != null) m.put("ExpectedValue", expectedValue);
+        DocumentVerificationResult r = verify(file, m, null);
         return "VERIFIED".equals(r.getStatus());
     }
 
@@ -238,21 +276,19 @@ public class VerificationService {
 
     private boolean matchField(String text, String expected) {
         if (expected == null || expected.trim().isEmpty() || text == null) return false;
-        String normalText     = text.toLowerCase().replaceAll("[\\s\\-/]", "");
-        String normalExpected = expected.toLowerCase().replaceAll("[\\s\\-/]", "");
+        
+        // Split on whitespace or common delimiters for more robust matching if the value has multiple words
+        String normalText     = text.toLowerCase().replaceAll("[^a-z0-9]", "");
+        String normalExpected = expected.toLowerCase().replaceAll("[^a-z0-9]", "");
+        
         return normalText.contains(normalExpected);
     }
 
-    /**
-     * OCR Score considers:
-     *  - Whether the field matched (primary signal — 70 pts)
-     *  - Text density (pages with real content score higher — 30 pts)
-     */
-    private double computeOcrScore(String text, String expected, boolean fieldMatched) {
+    private double computeOcrScore(String text, int totalFields, int matchedFields) {
         double score = 0;
-        // Primary: field match
-        if (fieldMatched) score += 70.0;
-        // Secondary: text richness (at least 200 chars of extracted text = full marks)
+        if (totalFields > 0) {
+            score += ((double) matchedFields / totalFields) * 70.0;
+        }
         double textDensity = text == null ? 0 : Math.min(text.trim().length() / 200.0, 1.0);
         score += textDensity * 30.0;
         return round2(Math.min(score, 100.0));
@@ -260,20 +296,14 @@ public class VerificationService {
 
     // ═══════════════════════════════════════════════════════════════════════════
     // STAGE 3 — SEAL DETECTION
-    // Heuristic: Official seals are typically circular/oval shapes with
-    //            a high density of dark pixels in a roughly square bounding area.
-    //            We scan for regions with ≥ 40% dark pixel saturation in a
-    //            circular sub-window in the bottom half of the page.
     // ═══════════════════════════════════════════════════════════════════════════
 
     private boolean detectSeal(BufferedImage image) {
         try {
             int w = image.getWidth();
             int h = image.getHeight();
-
-            // Seals typically appear in the bottom 40% of the page
             int scanStartY = (int)(h * 0.60);
-            int windowSize = Math.min(w / 6, 200); // ~100-200px window
+            int windowSize = Math.min(w / 6, 200); 
 
             for (int y = scanStartY; y < h - windowSize; y += windowSize / 2) {
                 for (int x = 0; x < w - windowSize; x += windowSize / 2) {
@@ -284,15 +314,10 @@ public class VerificationService {
             }
             return false;
         } catch (Exception e) {
-            System.err.println("[Stage3-Seal] Detection error: " + e.getMessage());
             return false;
         }
     }
 
-    /**
-     * Tests whether a square sub-region contains a circular dark-pixel cluster
-     * (characteristic of stamp seals).
-     */
     private boolean isCircularDarkRegion(BufferedImage image, int startX, int startY, int size) {
         int cx = startX + size / 2;
         int cy = startY + size / 2;
@@ -307,31 +332,25 @@ public class VerificationService {
                     totalInCircle++;
                     int rgb = image.getRGB(x, y);
                     int gray = toGray(rgb);
-                    if (gray < 120) darkCount++; // dark pixel
+                    if (gray < 120) darkCount++;
                 }
             }
         }
         if (totalInCircle == 0) return false;
         double density = (double) darkCount / totalInCircle;
-        // A seal region will have 15-60% dark pixels (not fully black, not empty)
         return density >= 0.15 && density <= 0.65;
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // STAGE 4 — SIGNATURE DETECTION
-    // Heuristic: Signatures are horizontal streaks of dark, thin, irregular pixels
-    //            in the lower third of the page, with high horizontal variation
-    //            and relatively low vertical span.
     // ═══════════════════════════════════════════════════════════════════════════
 
     private boolean detectSignature(BufferedImage image) {
         try {
             int w = image.getWidth();
             int h = image.getHeight();
-
-            // Scan the lower 30% of the page
             int startY = (int)(h * 0.70);
-            int stripHeight = 60; // pixels
+            int stripHeight = 60; 
             int minDarkStreak = 80;
 
             for (int y = startY; y < h - stripHeight; y += 30) {
@@ -340,9 +359,7 @@ public class VerificationService {
                     int gray = toGray(image.getRGB(x, y));
                     if (gray < 100) darkPixelsInRow++;
                 }
-                // A signature strip has many dark pixels horizontally
                 if (darkPixelsInRow > minDarkStreak && darkPixelsInRow < w * 0.7) {
-                    // Verify it is in a bounded region (not a full printed line)
                     if (hasSignatureVariance(image, y, stripHeight, w)) {
                         return true;
                     }
@@ -350,12 +367,10 @@ public class VerificationService {
             }
             return false;
         } catch (Exception e) {
-            System.err.println("[Stage4-Sig] Detection error: " + e.getMessage());
             return false;
         }
     }
 
-    /** Signatures show high horizontal variance (dark-light alternation) unlike printed text */
     private boolean hasSignatureVariance(BufferedImage image, int startY, int height, int w) {
         int transitions = 0;
         boolean wasDark = false;
@@ -365,26 +380,21 @@ public class VerificationService {
             if (isDark != wasDark) transitions++;
             wasDark = isDark;
         }
-        // Signatures have moderate transitions (20-300), not too many (noise) or too few (solid line)
         return transitions >= 20 && transitions <= 400;
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // STAGE 5 — LOGO / LETTERHEAD DETECTION
-    // Heuristic: Institutional logos appear in the top 15% of the page as a
-    //            compact region with high contrast (dark against light background).
     // ═══════════════════════════════════════════════════════════════════════════
 
     private boolean detectLogo(BufferedImage image) {
         try {
             int w = image.getWidth();
             int h = image.getHeight();
-
-            // Only scan the top 15% of the page (letterhead area)
             int scanHeight = (int)(h * 0.15);
             int windowW = w / 6;
             int windowH = scanHeight;
-            int minDark = (windowW * windowH) / 10; // at least 10% dark
+            int minDark = (windowW * windowH) / 10; 
 
             for (int x = 0; x < w - windowW; x += windowW / 2) {
                 int darkCount = 0;
@@ -394,43 +404,34 @@ public class VerificationService {
                     }
                 }
                 if (darkCount >= minDark) {
-                    // Also check that the region has high contrast (logo vs. background)
                     double contrast = measureContrast(image, x, 0, windowW, scanHeight);
                     if (contrast > 60.0) return true;
                 }
             }
             return false;
         } catch (Exception e) {
-            System.err.println("[Stage5-Logo] Detection error: " + e.getMessage());
             return false;
         }
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // STAGE 6 — DOCUMENT QUALITY
-    // Uses Laplacian variance (sharpness) + histogram contrast
     // ═══════════════════════════════════════════════════════════════════════════
 
     private double assessQuality(BufferedImage image) {
         try {
-            double sharpness  = measureSharpness(image);   // 0-∞, cap at 1000
+            double sharpness  = measureSharpness(image);   
             double contrast   = measureContrast(image, 0, 0, image.getWidth(), image.getHeight());
 
-            // Normalise sharpness to 0-100
             double sharpScore = Math.min(sharpness / 10.0, 100.0);
-            // Contrast is already 0-255; normalise
             double contScore  = Math.min(contrast / 2.55, 100.0);
 
             return round2((sharpScore * 0.6) + (contScore * 0.4));
         } catch (Exception e) {
-            return 50.0; // safe default
+            return 50.0; 
         }
     }
 
-    /**
-     * Laplacian variance — higher values = sharper image.
-     * Computed on a downsampled grid for performance.
-     */
     private double measureSharpness(BufferedImage img) {
         int w = img.getWidth();
         int h = img.getHeight();
@@ -453,9 +454,6 @@ public class VerificationService {
         return count > 0 ? sum / count : 0;
     }
 
-    /**
-     * Standard deviation of pixel intensities — higher = more contrast.
-     */
     private double measureContrast(BufferedImage img, int x0, int y0, int w, int h) {
         int count = 0;
         double mean = 0;
@@ -485,7 +483,7 @@ public class VerificationService {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    // STAGE 7 — WEIGHTED SCORE + CLASSIFICATION
+    // STAGE 7 — WEIGHTED SCORE + STRICT CLASSIFICATION
     // ═══════════════════════════════════════════════════════════════════════════
 
     private double computeOverallScore(double ocrScore, double sealScore,
@@ -498,19 +496,45 @@ public class VerificationService {
              + (qualityScore * W_QUALITY   / 100.0);
     }
 
-    private String classify(double score) {
-        if (score >= THRESHOLD_VERIFIED) return "VERIFIED";
-        if (score >= THRESHOLD_REVIEW)   return "REVIEW_REQUIRED";
-        return "REJECTED";
+    /**
+     * Strict Status Gating:
+     * - All mandatory fields match -> VERIFIED
+     * - One mandatory mismatch -> REVIEW_REQUIRED
+     * - Two or more mandatory mismatches or critical ID mismatch -> REJECTED
+     */
+    private String classify(List<String> missingFields) {
+        if (missingFields == null || missingFields.isEmpty()) {
+            return "VERIFIED";
+        }
+        if (missingFields.size() == 1) {
+            String missed = missingFields.get(0);
+            if (missed.equalsIgnoreCase("Registration Number") || 
+                missed.equalsIgnoreCase("Employee ID") || 
+                missed.equalsIgnoreCase("License Number")) {
+                return "REJECTED"; // Critical ID mismatch
+            }
+            return "REVIEW_REQUIRED";
+        }
+        return "REJECTED"; // 2+ missing mandatory fields
     }
 
-    private String buildRemarks(String status, boolean fieldMatched, boolean sealDetected,
+    private String buildRemarks(String status, List<String> missingFields, List<String> mismatchedFields, boolean sealDetected,
                                  boolean signatureDetected, boolean logoDetected,
                                  double qualityScore, double ocrScore) {
         StringBuilder sb = new StringBuilder();
         sb.append("Status: ").append(status).append(". ");
 
-        if (!fieldMatched)      sb.append("Registration number NOT found in document text. ");
+        if (!missingFields.isEmpty()) {
+            sb.append("Missing mandatory fields: ").append(missingFields).append(". ");
+        }
+        if (!mismatchedFields.isEmpty() && mismatchedFields.size() > missingFields.size()) {
+            List<String> optionalMisses = new ArrayList<>(mismatchedFields);
+            optionalMisses.removeAll(missingFields);
+            if (!optionalMisses.isEmpty()) {
+                sb.append("Missing optional fields: ").append(optionalMisses).append(". ");
+            }
+        }
+
         if (!sealDetected)      sb.append("Official seal not detected. ");
         if (!signatureDetected) sb.append("Authorized signature not detected. ");
         if (!logoDetected)      sb.append("Institutional logo/letterhead not detected. ");

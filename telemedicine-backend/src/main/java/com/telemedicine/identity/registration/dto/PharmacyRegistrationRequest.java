@@ -24,4 +24,7 @@ public class PharmacyRegistrationRequest {
 
     @NotBlank(message = "Pharmacy Name is required")
     private String pharmacyName;
+    
+    private String address;
+    private String expiryDate;
 }

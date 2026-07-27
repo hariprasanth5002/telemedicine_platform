@@ -25,6 +25,7 @@ public class Prescription {
     private String patientId;
     private String doctorId;
     private String diagnosis;
+    private String doctorSignature;
 
     private Date prescriptionDate;
     private List<PrescribedItem> medicines;

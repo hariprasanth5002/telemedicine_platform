@@ -12,4 +12,5 @@ public interface ConsultationRepository extends MongoRepository<Consultation, St
     Consultation findFirstByPatientIdOrderByConsultationDateDesc(String patientId);
     List<Consultation> findByDoctorIdAndStatusOrderByConsultationDateDesc(String doctorId, String status);
     List<Consultation> findByStatusOrderByConsultationDateDesc(String status);
+    boolean existsByDoctorIdAndPatientId(String doctorId, String patientId);
 }

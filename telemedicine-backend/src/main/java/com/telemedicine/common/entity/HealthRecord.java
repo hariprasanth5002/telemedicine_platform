@@ -68,7 +68,16 @@ public class HealthRecord {
 
     // === LAB REPORTS / DOCUMENTS ===
     private List<String> documentUrls;
-    private String type; // GENERAL_CHECKUP, LAB_RESULT, SCAN, CLINICAL_NOTE
+    private String type; // GENERAL_CHECKUP, UPLOAD, LAB_RESULT, SCAN, CLINICAL_NOTE
+
+    // === UPLOAD IMPROVEMENTS ===
+    private String uploaderId;       // User ID of the uploader
+    private String uploaderName;     // Name of the uploader
+    private String consultationId;   // Appointment/Consultation ID
+    private String category;         // Lab Report, Blood Test, Prescription, MRI, CT Scan, X-Ray, ECG, Ultrasound, Doctor Notes
+    private String fileUrl;          // Path to the file
+    private String fileName;
+    private String mimeType;
 
     // === FOLLOW UP ===
     private Date nextVisitDate;

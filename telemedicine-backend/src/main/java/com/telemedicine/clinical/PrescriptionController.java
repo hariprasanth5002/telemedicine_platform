@@ -20,7 +20,7 @@ public class PrescriptionController {
     private PrescriptionService prescriptionService;
 
     @PostMapping
-    @PreAuthorize("hasRole('DOCTOR')")
+    @PreAuthorize("hasRole('DOCTOR') and @appointmentSecurity.canModifyPatientRecord(principal.id, #prescription.patientId)")
     public ResponseEntity<ApiResponse<Prescription>> createPrescription(
             @RequestBody Prescription prescription,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
@@ -33,7 +33,7 @@ public class PrescriptionController {
     }
 
     @GetMapping("/patient/{patientId}")
-    @PreAuthorize("hasRole('PATIENT') or hasRole('DOCTOR')")
+    @PreAuthorize("hasRole('PATIENT') or (hasRole('DOCTOR') and @appointmentSecurity.canViewPatient(principal.id, #patientId))")
     public ResponseEntity<ApiResponse<List<Prescription>>> getPatientPrescriptions(@PathVariable String patientId) {
         return ResponseEntity.ok(prescriptionService.getPatientPrescriptions(patientId));
     }

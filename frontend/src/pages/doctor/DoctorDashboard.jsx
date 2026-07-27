@@ -11,8 +11,13 @@ import { getDoctorPendingRequests, updateConsultationRequestStatus, getDoctorCon
 
 const fmt = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A';
 
-const StatCard = ({ icon: Icon, label, value, color, sub }) => (
-  <div style={{ background: '#fff', borderRadius: 16, padding: '20px 24px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)', border: '1px solid #e8f0fe', display: 'flex', alignItems: 'center', gap: 16 }}>
+const StatCard = ({ icon: Icon, label, value, color, sub, onClick }) => (
+  <div 
+    onClick={onClick} 
+    style={{ cursor: onClick ? 'pointer' : 'default', background: '#fff', borderRadius: 16, padding: '20px 24px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)', border: '1px solid #e8f0fe', display: 'flex', alignItems: 'center', gap: 16, transition: 'transform 0.2s, box-shadow 0.2s' }}
+    onMouseEnter={(e) => onClick && (e.currentTarget.style.transform = 'translateY(-2px)', e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.08)')}
+    onMouseLeave={(e) => onClick && (e.currentTarget.style.transform = 'translateY(0)', e.currentTarget.style.boxShadow = '0 2px 10px rgba(0,0,0,0.06)')}
+  >
     <div style={{ width: 52, height: 52, borderRadius: 14, background: `${color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <Icon size={24} color={color} />
     </div>
@@ -27,7 +32,7 @@ const StatCard = ({ icon: Icon, label, value, color, sub }) => (
 const DoctorDashboard = () => {
   const [tab, setTab] = useState('patients');
   const [patients, setPatients] = useState([]);
-  const [pendingRequests, setPendingRequests] = useState([]);
+  const [appointments, setAppointments] = useState([]);
   const [consultations, setConsultations] = useState([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -45,13 +50,13 @@ const DoctorDashboard = () => {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [pRes, reqRes, cRes] = await Promise.allSettled([
+      const [pRes, apptRes, cRes] = await Promise.allSettled([
         api.get(`/doctor/patients?query=${query}`),
-        getDoctorPendingRequests(),
+        api.get('/appointments/doctor/my'),
         getDoctorConsultations(),
       ]);
       if (pRes.status === 'fulfilled') setPatients(pRes.value.data?.data || []);
-      if (reqRes.status === 'fulfilled') setPendingRequests(reqRes.value?.data || []);
+      if (apptRes.status === 'fulfilled') setAppointments(apptRes.value?.data?.data || []);
       if (cRes.status === 'fulfilled') setConsultations(cRes.value?.data || []);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -64,21 +69,24 @@ const DoctorDashboard = () => {
     } catch (e) { console.error(e); }
   };
 
-  const handleRequestAction = async (requestId, status) => {
-    setActionLoading(p => ({ ...p, [requestId]: true }));
+  const handleAppointmentAction = async (apptId, status) => {
+    setActionLoading(p => ({ ...p, [apptId]: true }));
     try {
-      await updateConsultationRequestStatus(requestId, status);
-      setPendingRequests(prev => prev.filter(r => r.id !== requestId));
+      await api.patch(`/appointments/${apptId}/status`, { status });
+      setAppointments(prev => prev.map(a => a.id === apptId ? { ...a, status } : a));
     } catch (e) { console.error(e); }
-    finally { setActionLoading(p => ({ ...p, [requestId]: false })); }
+    finally { setActionLoading(p => ({ ...p, [apptId]: false })); }
   };
 
-  const todayConsults = consultations.filter(c => {
-    if (!c.consultationDate) return false;
-    const d = new Date(c.consultationDate);
+  const pendingRequests = appointments.filter(a => a.status === 'PENDING');
+  const todayAppointments = appointments.filter(a => {
+    if (!a.appointmentDate) return false;
+    const d = new Date(a.appointmentDate);
     const today = new Date();
     return d.toDateString() === today.toDateString();
   });
+
+
 
   const tabStyle = (active) => ({
     padding: '10px 20px', borderRadius: 10, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem',
@@ -92,17 +100,17 @@ const DoctorDashboard = () => {
         {/* Header */}
         <div style={{ marginBottom: 28 }}>
           <h1 style={{ margin: '0 0 6px', color: '#1a1a2e', fontSize: '2rem', fontWeight: 800 }}>
-            Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, Dr. {localUser.fullName?.split(' ')[0] || 'Doctor'}
+            Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, Dr. {(localUser.fullName || '').replace(/^Dr\.\s*/i, '').split(' ')[0] || 'Doctor'}
           </h1>
           <p style={{ margin: 0, color: '#64748b' }}>Here's your workspace for today — {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
         </div>
 
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16, marginBottom: 28 }}>
-          <StatCard icon={Users} label="Total Patients" value={patients.length} color="#0057a0" />
-          <StatCard icon={AlertCircle} label="Pending Requests" value={pendingRequests.length} color="#d97706" sub={pendingRequests.length > 0 ? 'Needs attention' : 'All clear'} />
-          <StatCard icon={Stethoscope} label="Total Consultations" value={consultations.length} color="#16a34a" />
-          <StatCard icon={Calendar} label="Today's Consultations" value={todayConsults.length} color="#7c3aed" />
+          <StatCard icon={Users} label="Total Patients" value={patients.length} color="#0057a0" onClick={() => setTab('patients')} />
+          <StatCard icon={AlertCircle} label="Pending Requests" value={pendingRequests.length} color="#d97706" sub={pendingRequests.length > 0 ? 'Needs attention' : 'All clear'} onClick={() => setTab('requests')} />
+          <StatCard icon={Calendar} label="Today's Consultations" value={todayAppointments.length} color="#7c3aed" onClick={() => setTab('today')} />
+          <StatCard icon={Stethoscope} label="Total Consultations" value={consultations.length} color="#16a34a" onClick={() => setTab('history')} />
         </div>
 
         {/* Tabs */}
@@ -117,6 +125,9 @@ const DoctorDashboard = () => {
                 {pendingRequests.length}
               </span>
             )}
+          </button>
+          <button style={tabStyle(tab === 'today')} onClick={() => setTab('today')}>
+            <Calendar size={15} /> Today's Schedule
           </button>
           <button style={tabStyle(tab === 'history')} onClick={() => setTab('history')}>
             <FileText size={15} /> Consultation History
@@ -203,9 +214,8 @@ const DoctorDashboard = () => {
                           <div>
                             <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>{req.chiefComplaint || 'Consultation Request'}</div>
                             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.82rem', color: '#64748b' }}>
-                              <span>Type: {(req.requestType || 'IN_CLINIC').replace('_', ' ')}</span>
-                              {req.preferredDate && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar size={12} /> {req.preferredDate}</span>}
-                              {req.symptoms?.length > 0 && <span>Symptoms: {req.symptoms.slice(0,3).join(', ')}</span>}
+                              <span>Type: {(req.meetingType || 'IN_CLINIC').replace('_', ' ')}</span>
+                              {req.appointmentDate && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar size={12} /> {fmt(req.appointmentDate)} {req.timeSlot}</span>}
                             </div>
                             <div style={{ marginTop: 4, fontSize: '0.78rem', color: '#94a3b8' }}>Requested: {fmt(req.createdAt)}</div>
                           </div>
@@ -218,13 +228,13 @@ const DoctorDashboard = () => {
                           </button>
                           <button
                             disabled={actionLoading[req.id]}
-                            onClick={() => handleRequestAction(req.id, 'REJECTED')}
+                            onClick={() => handleAppointmentAction(req.id, 'CANCELLED')}
                             style={{ padding: '8px 14px', borderRadius: 10, border: '1.5px solid #fca5a5', background: '#fef2f2', color: '#dc2626', fontWeight: 600, cursor: 'pointer', fontSize: '0.82rem' }}>
                             <XCircle size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} />Decline
                           </button>
                           <button
                             disabled={actionLoading[req.id]}
-                            onClick={() => handleRequestAction(req.id, 'ACCEPTED')}
+                            onClick={() => handleAppointmentAction(req.id, 'ACCEPTED')}
                             style={{ padding: '8px 14px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '0.82rem' }}>
                             <CheckCircle size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} />Accept
                           </button>
@@ -232,6 +242,75 @@ const DoctorDashboard = () => {
                       </div>
                     </motion.div>
                   ))}
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* TODAY'S SCHEDULE TAB */}
+          {tab === 'today' && (
+            <motion.div key="today" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              {todayAppointments.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '60px 20px', background: '#fff', borderRadius: 16 }}>
+                  <Calendar size={48} color="#c5d5e8" style={{ marginBottom: 16 }} />
+                  <h3 style={{ color: '#64748b', margin: '0 0 8px' }}>No appointments today</h3>
+                  <p style={{ color: '#94a3b8' }}>Enjoy your free time!</p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {todayAppointments.map((appt, i) => {
+                    const statusColors = {
+                      PENDING: { bg: '#fef3c7', text: '#d97706' },
+                      ACCEPTED: { bg: '#e0e7ff', text: '#4338ca' },
+                      ACTIVE: { bg: '#dcfce7', text: '#16a34a' },
+                      COMPLETED: { bg: '#f1f5f9', text: '#64748b' },
+                      CANCELLED: { bg: '#fee2e2', text: '#dc2626' }
+                    };
+                    const badge = statusColors[appt.status] || statusColors.PENDING;
+
+                    return (
+                      <motion.div key={appt.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
+                        style={{ background: '#fff', borderRadius: 14, padding: '16px 20px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', border: '1px solid #e8f0fe', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+                          <div style={{ width: 44, height: 44, borderRadius: 12, background: badge.bg, color: badge.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <Clock size={20} />
+                          </div>
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                              <span style={{ fontWeight: 700, color: '#0f172a' }}>{appt.timeSlot || 'Any time'}</span>
+                              <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: 12, background: badge.bg, color: badge.text, fontWeight: 700 }}>
+                                {appt.status}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.85rem', color: '#64748b' }}>{appt.chiefComplaint || 'Consultation'} • {appt.meetingType?.replace('_', ' ')}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          {appt.status === 'ACCEPTED' && (
+                            <button
+                              disabled={actionLoading[appt.id]}
+                              onClick={() => handleAppointmentAction(appt.id, 'ACTIVE')}
+                              style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}>
+                              Start
+                            </button>
+                          )}
+                          {appt.status === 'ACTIVE' && (
+                            <button
+                              disabled={actionLoading[appt.id]}
+                              onClick={() => handleAppointmentAction(appt.id, 'COMPLETED')}
+                              style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: '#4338ca', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}>
+                              Complete
+                            </button>
+                          )}
+                          <button
+                            onClick={() => navigate(`/doctor/patient/${appt.patientId}`)}
+                            style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', color: '#475569', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 4 }}>
+                            Workspace <ChevronRight size={14} />
+                          </button>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               )}
             </motion.div>

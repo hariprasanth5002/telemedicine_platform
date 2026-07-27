@@ -4,6 +4,8 @@ import { ShoppingBag, Pill, FileText, CheckCircle, Plus, Search, DollarSign, X }
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import { getPharmacyInventory, addPharmacyInventory, getPendingPrescriptions, dispensePrescription } from '../../services/pharmacyService';
 import { getPharmacyInvoices } from '../../services/invoiceService';
+import { useNavigate } from 'react-router-dom';
+import { Printer } from 'lucide-react';
 
 const PharmacyDashboard = () => {
   const [tab, setTab] = useState('prescriptions');
@@ -13,6 +15,7 @@ const PharmacyDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [dispensingId, setDispensingId] = useState(null);
   const [showAddStockModal, setShowAddStockModal] = useState(false);
+  const navigate = useNavigate();
 
   const localUser = JSON.parse(localStorage.getItem('user') || '{}');
 
@@ -123,13 +126,21 @@ const PharmacyDashboard = () => {
                       ))}
                     </div>
                   </div>
-                  <button
-                    disabled={dispensingId === p.id}
-                    onClick={() => handleDispense(p.id)}
-                    style={{ padding: '12px 24px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    {dispensingId === p.id ? 'Dispensing...' : 'Dispense & Generate Invoice'}
-                  </button>
+                  <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                    <button
+                      onClick={() => navigate(`/prescription/${p.id}/print`)}
+                      style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                    >
+                      <Printer size={16} /> View/Print Rx
+                    </button>
+                    <button
+                      disabled={dispensingId === p.id}
+                      onClick={() => handleDispense(p.id)}
+                      style={{ padding: '12px 24px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      {dispensingId === p.id ? 'Dispensing...' : 'Dispense & Generate Invoice'}
+                    </button>
+                  </div>
                 </div>
               ))
             )}

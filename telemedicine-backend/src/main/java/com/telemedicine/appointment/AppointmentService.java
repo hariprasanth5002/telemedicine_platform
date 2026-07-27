@@ -3,6 +3,7 @@ package com.telemedicine.appointment;
 import com.telemedicine.common.dto.ApiResponse;
 import com.telemedicine.common.entity.Appointment;
 import com.telemedicine.common.entity.AppointmentRepository;
+import com.telemedicine.audit.AuditLogService;
 import com.telemedicine.dashboard.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,10 +20,13 @@ public class AppointmentService {
     @Autowired
     private NotificationService notificationService;
 
+    @Autowired
+    private AuditLogService auditLogService;
+
     public ApiResponse<Appointment> createAppointment(Appointment appointment, String patientId) {
         appointment.setPatientId(patientId);
         if (appointment.getStatus() == null) {
-            appointment.setStatus("REQUESTED");
+            appointment.setStatus("PENDING");
         }
         Appointment saved = appointmentRepository.save(appointment);
         
@@ -60,7 +64,34 @@ public class AppointmentService {
     }
 
     public ApiResponse<Appointment> updateStatus(String appointmentId, String status, String cancellationReason) {
-        Appointment appointment = appointmentRepository.findById(appointmentId).orElseThrow();
+        Appointment appointment = appointmentRepository.findById(appointmentId).orElseThrow(() -> new RuntimeException("Appointment not found"));
+        
+        String currentStatus = appointment.getStatus() != null ? appointment.getStatus() : "PENDING";
+        
+        if ("CANCELLED".equals(currentStatus) || "COMPLETED".equals(currentStatus)) {
+            throw new RuntimeException("Cannot update a completed or cancelled appointment");
+        }
+
+        // Enforce state transitions
+        if ("ACCEPTED".equals(status)) {
+            if (!"PENDING".equals(currentStatus)) {
+                throw new RuntimeException("Only PENDING appointments can be ACCEPTED");
+            }
+        } else if ("ACTIVE".equals(status)) {
+            if (!"ACCEPTED".equals(currentStatus)) {
+                throw new RuntimeException("Only ACCEPTED appointments can become ACTIVE");
+            }
+        } else if ("COMPLETED".equals(status)) {
+            if (!"ACTIVE".equals(currentStatus)) {
+                throw new RuntimeException("Only ACTIVE appointments can be COMPLETED");
+            }
+        } else if ("CANCELLED".equals(status)) {
+            // CANCELLED is allowed from PENDING or ACCEPTED
+            if (!"PENDING".equals(currentStatus) && !"ACCEPTED".equals(currentStatus)) {
+                throw new RuntimeException("Cannot cancel an active or completed appointment");
+            }
+        }
+
         appointment.setStatus(status);
         if (cancellationReason != null) {
             appointment.setCancellationReason(cancellationReason);
@@ -68,7 +99,26 @@ public class AppointmentService {
         Appointment saved = appointmentRepository.save(appointment);
 
         if (saved.getPatientId() != null) {
-            notificationService.notifyAppointmentStatus(saved.getPatientId(), status, saved.getId());
+            // Specific notifications for key lifecycle events
+            if ("ACCEPTED".equals(status)) {
+                notificationService.notifyAppointmentAccepted(saved.getPatientId(), saved.getId());
+            } else if ("COMPLETED".equals(status)) {
+                notificationService.notifyAppointmentCompleted(saved.getPatientId(), saved.getId());
+            } else {
+                notificationService.notifyAppointmentStatus(saved.getPatientId(), status, saved.getId());
+            }
+
+            // Audit log for ACCEPTED and COMPLETED
+            if ("ACCEPTED".equals(status) || "COMPLETED".equals(status) || "CANCELLED".equals(status)) {
+                auditLogService.logAction(
+                        saved.getDoctorId(),
+                        saved.getPatientId(),
+                        saved.getId(),
+                        "APPOINTMENT_" + status,
+                        currentStatus,
+                        status
+                );
+            }
         }
         return ApiResponse.<Appointment>builder().success(true).data(saved).build();
     }

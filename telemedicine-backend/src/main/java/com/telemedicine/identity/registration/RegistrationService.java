@@ -44,6 +44,7 @@ public class RegistrationService {
 
         RoleSpecificDetails details = new RoleSpecificDetails();
         details.setDateOfBirth(request.getDateOfBirth());
+        details.computeAge();   // calculate age from DOB
         details.setGender(request.getGender());
         details.setAddress(request.getAddress());
         user.setRoleSpecificDetails(details);
@@ -62,9 +63,18 @@ public class RegistrationService {
     public ApiResponse<String> registerDoctor(DoctorRegistrationRequest request, MultipartFile certificate) {
         checkUserExists(request.getEmail(), request.getMobile());
 
+        java.util.Map<String, String> mandatoryFields = new java.util.HashMap<>();
+        mandatoryFields.put("Full Name", request.getFullName());
+        mandatoryFields.put("Registration Number", request.getMedicalRegistrationNumber());
+        mandatoryFields.put("Medical Council", request.getMedicalCouncil());
+
+        java.util.Map<String, String> optionalFields = new java.util.HashMap<>();
+        if (request.getQualification() != null) optionalFields.put("Qualification", request.getQualification());
+        if (request.getRegistrationDate() != null) optionalFields.put("Registration Date", request.getRegistrationDate());
+
         // Run full pipeline
         DocumentVerificationResult verification = certificate != null
-                ? verificationService.verify(certificate, request.getMedicalRegistrationNumber())
+                ? verificationService.verify(certificate, mandatoryFields, optionalFields)
                 : buildSkippedResult("No certificate uploaded — pending manual review.");
 
         // Map verification status to UserStatus
@@ -85,6 +95,9 @@ public class RegistrationService {
         details.setSpecialization(request.getSpecialization());
         details.setHospital(request.getHospital());
         details.setExperience(request.getExperience());
+        details.setQualification(request.getQualification());
+        details.setRegistrationDate(request.getRegistrationDate());
+        details.setConsultationFee(request.getConsultationFee());
         user.setRoleSpecificDetails(details);
 
         userRepository.save(user);
@@ -104,8 +117,17 @@ public class RegistrationService {
     public ApiResponse<String> registerHealthWorker(HealthWorkerRegistrationRequest request, MultipartFile governmentId) {
         checkUserExists(request.getEmail(), request.getMobile());
 
+        java.util.Map<String, String> mandatoryFields = new java.util.HashMap<>();
+        mandatoryFields.put("Full Name", request.getFullName());
+        mandatoryFields.put("Employee ID", request.getEmployeeId());
+        mandatoryFields.put("Issuing Authority", request.getIssuingAuthority());
+
+        java.util.Map<String, String> optionalFields = new java.util.HashMap<>();
+        if (request.getDesignation() != null) optionalFields.put("Designation", request.getDesignation());
+        if (request.getDistrict() != null) optionalFields.put("District", request.getDistrict());
+
         DocumentVerificationResult verification = governmentId != null
-                ? verificationService.verify(governmentId, request.getEmployeeId())
+                ? verificationService.verify(governmentId, mandatoryFields, optionalFields)
                 : buildSkippedResult("No government ID uploaded — pending manual review.");
 
         UserStatus userStatus = mapVerificationStatus(verification.getStatus());
@@ -124,6 +146,7 @@ public class RegistrationService {
         details.setPhc(request.getPhc());
         details.setDistrict(request.getDistrict());
         details.setDesignation(request.getDesignation());
+        details.setIssuingAuthority(request.getIssuingAuthority());
         user.setRoleSpecificDetails(details);
 
         userRepository.save(user);
@@ -143,8 +166,16 @@ public class RegistrationService {
     public ApiResponse<String> registerPharmacy(PharmacyRegistrationRequest request, MultipartFile license) {
         checkUserExists(request.getEmail(), request.getMobile());
 
+        java.util.Map<String, String> mandatoryFields = new java.util.HashMap<>();
+        mandatoryFields.put("Pharmacy Name", request.getPharmacyName());
+        mandatoryFields.put("License Number", request.getLicenseNumber());
+
+        java.util.Map<String, String> optionalFields = new java.util.HashMap<>();
+        if (request.getAddress() != null) optionalFields.put("Address", request.getAddress());
+        if (request.getExpiryDate() != null) optionalFields.put("Expiry Date", request.getExpiryDate());
+
         DocumentVerificationResult verification = license != null
-                ? verificationService.verify(license, request.getLicenseNumber())
+                ? verificationService.verify(license, mandatoryFields, optionalFields)
                 : buildSkippedResult("No license uploaded — pending manual review.");
 
         UserStatus userStatus = mapVerificationStatus(verification.getStatus());
@@ -161,6 +192,8 @@ public class RegistrationService {
         RoleSpecificDetails details = new RoleSpecificDetails();
         details.setLicenseNumber(request.getLicenseNumber());
         details.setPharmacyName(request.getPharmacyName());
+        details.setAddress(request.getAddress());
+        details.setExpiryDate(request.getExpiryDate());
         user.setRoleSpecificDetails(details);
 
         userRepository.save(user);
@@ -208,7 +241,9 @@ public class RegistrationService {
                 .signatureDetected(false)
                 .logoDetected(false)
                 .documentQualityScore(0.0)
-                .fieldMatched(false)
+                .fieldMatchResults(new java.util.HashMap<>())
+                .missingFields(new java.util.ArrayList<>())
+                .mismatchedFields(new java.util.ArrayList<>())
                 .reviewRemarks(remarks)
                 .verifiedAt(new java.util.Date())
                 .build();

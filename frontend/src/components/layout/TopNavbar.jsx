@@ -196,8 +196,9 @@ const TopNavbar = ({ user }) => {
 
   if (role === 'DOCTOR') {
     navItems = [
-      { name: 'Dashboard',     path: '/doctor/dashboard' },
-      { name: 'My Patients',   path: '/doctor/dashboard' },
+      { name: 'Dashboard',   path: '/doctor/dashboard' },
+      { name: 'My Patients', path: '/doctor/dashboard' },
+      { name: 'Audit Logs',  path: '/doctor/audit-logs' },
     ];
   } else if (role === 'HEALTH_WORKER') {
     navItems = [
@@ -214,12 +215,13 @@ const TopNavbar = ({ user }) => {
   } else {
     // PATIENT
     navItems = [
-      { name: 'Dashboard',      path: '/patient/dashboard'      },
-      { name: 'Health Records', path: '/patient/health-records'  },
-      { name: 'Consultations',  path: '/patient/consultations'   },
-      { name: 'Prescriptions',  path: '/patient/prescriptions'   },
-      { name: 'Health Worker',  path: '/patient/health-worker'   },
-      { name: 'Pharmacy',       path: '/patient/pharmacy'        },
+      { name: 'Dashboard',       path: '/patient/dashboard'      },
+      { name: 'Health Records',  path: '/patient/health-records'  },
+      { name: 'Consultations',   path: '/patient/consultations'   },
+      { name: 'Prescriptions',   path: '/patient/prescriptions'   },
+      { name: 'Health Worker',   path: '/patient/health-worker'   },
+      { name: 'Pharmacy',        path: '/patient/pharmacy'        },
+      { name: 'Notifications',   path: '/patient/notifications'   },
     ];
   }
 

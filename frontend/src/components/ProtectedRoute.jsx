@@ -14,6 +14,11 @@ const ProtectedRoute = ({ children, allowedRole }) => {
   }
 
   const role = getRole();
+  const status = localStorage.getItem('userStatus');
+
+  if (status === 'PENDING_VERIFICATION') {
+    return <Navigate to="/pending-verification" replace />;
+  }
 
   if (allowedRole && role !== allowedRole) {
     // Redirect to the user's own home instead of a generic 403

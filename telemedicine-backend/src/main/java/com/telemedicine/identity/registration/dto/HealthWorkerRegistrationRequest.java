@@ -30,4 +30,6 @@ public class HealthWorkerRegistrationRequest {
 
     @NotBlank(message = "Designation is required")
     private String designation;
+    
+    private String issuingAuthority;
 }

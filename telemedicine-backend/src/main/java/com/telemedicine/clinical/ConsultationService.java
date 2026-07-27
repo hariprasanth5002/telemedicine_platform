@@ -7,6 +7,7 @@ import com.telemedicine.common.entity.ConsultationRepository;
 import com.telemedicine.common.entity.PatientDoctorRelationship;
 import com.telemedicine.common.entity.PatientDoctorRelationshipRepository;
 import com.telemedicine.dashboard.NotificationService;
+import com.telemedicine.audit.AuditLogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +20,7 @@ public class ConsultationService {
     @Autowired private ConsultationRepository consultationRepository;
     @Autowired private PatientDoctorRelationshipRepository relationshipRepository;
     @Autowired private NotificationService notificationService;
+    @Autowired private AuditLogService auditLogService;
 
     public ApiResponse<Consultation> createConsultation(String doctorId, String patientId, ConsultationDto dto) {
         Consultation consultation = Consultation.builder()
@@ -45,7 +47,7 @@ public class ConsultationService {
                 .prescriptionId(dto.getPrescriptionId())
                 .followUpDate(dto.getFollowUpDate())
                 .followUpRemarks(dto.getFollowUpRemarks())
-                .status("COMPLETED")
+                .status("IN_PROGRESS")
                 .build();
 
         Consultation saved = consultationRepository.save(consultation);
@@ -57,11 +59,16 @@ public class ConsultationService {
                     .build());
         }
 
-        notificationService.createNotification(
+        // Notify patient that a consultation has been initiated
+        notificationService.notifyConsultationCreated(patientId, saved.getId());
+
+        // Audit: consultation created
+        auditLogService.logAction(
+                doctorId,
                 patientId,
-                "Consultation Completed",
-                "Your consultation has been recorded by your doctor.",
-                "CONSULTATION",
+                saved.getAppointmentId(),
+                "CONSULTATION_CREATED",
+                null,
                 saved.getId()
         );
 
@@ -76,6 +83,10 @@ public class ConsultationService {
             return ApiResponse.<Consultation>builder().success(false).message("Unauthorized").build();
         }
 
+        if ("COMPLETED".equals(existing.getStatus())) {
+            return ApiResponse.<Consultation>builder().success(false).message("Cannot edit a completed consultation.").build();
+        }
+
         if (dto.getPatientVisibleNotes() != null) existing.setPatientVisibleNotes(dto.getPatientVisibleNotes());
         if (dto.getPrivateClinicalNotes() != null) existing.setPrivateClinicalNotes(dto.getPrivateClinicalNotes());
         existing.setPrimaryDiagnosis(dto.getPrimaryDiagnosis());
@@ -87,7 +98,28 @@ public class ConsultationService {
         existing.setPrescriptionId(dto.getPrescriptionId());
         existing.setFollowUpDate(dto.getFollowUpDate());
         existing.setFollowUpRemarks(dto.getFollowUpRemarks());
-        if (dto.getStatus() != null) existing.setStatus(dto.getStatus());
+        if (dto.getStatus() != null) {
+            String oldStatus = existing.getStatus();
+            existing.setStatus(dto.getStatus());
+            if ("COMPLETED".equals(dto.getStatus())) {
+                notificationService.createNotification(
+                        existing.getPatientId(),
+                        "Consultation Completed",
+                        "Your consultation has been recorded by your doctor.",
+                        "CONSULTATION",
+                        existing.getId()
+                );
+                // Audit: consultation completed
+                auditLogService.logAction(
+                        doctorId,
+                        existing.getPatientId(),
+                        existing.getAppointmentId(),
+                        "CONSULTATION_COMPLETED",
+                        oldStatus,
+                        "COMPLETED"
+                );
+            }
+        }
 
         return ApiResponse.<Consultation>builder().success(true).data(consultationRepository.save(existing)).build();
     }

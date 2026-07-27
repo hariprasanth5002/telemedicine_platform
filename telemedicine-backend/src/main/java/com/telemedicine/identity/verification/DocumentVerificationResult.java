@@ -40,14 +40,17 @@ public class DocumentVerificationResult {
 
     // ── Diagnostics ──────────────────────────────────────────────────────
 
-    /** Raw text extracted from the document */
+    /** The raw text extracted from the document */
     private String extractedText;
 
-    /** The value we tried to match (registration number / employee ID) */
-    private String expectedValue;
+    /** Details of which fields matched the OCR text (Key: field name, Value: true/false) */
+    private java.util.Map<String, Boolean> fieldMatchResults;
 
-    /** Whether the expected value was found in extracted text */
-    private boolean fieldMatched;
+    /** Fields that were expected but not found or mismatched */
+    private java.util.List<String> mismatchedFields;
+
+    /** Mandatory fields that were missing/mismatched (used for strict gating) */
+    private java.util.List<String> missingFields;
 
     /** Human-readable remarks for admin review */
     private String reviewRemarks;

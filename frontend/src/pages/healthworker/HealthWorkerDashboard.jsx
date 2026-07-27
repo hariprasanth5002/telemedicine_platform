@@ -204,7 +204,7 @@ const HealthWorkerDashboard = () => {
                     <label style={labelStyle}>Select Patient *</label>
                     <select required value={selectedPatient?.id || ''} onChange={e => setSelectedPatient(patients.find(p => p.id === e.target.value))} style={inputStyle}>
                       <option value="">-- Choose Patient --</option>
-                      {patients.map(p => <option key={p.id} value={p.id}>{p.fullName} ({p.mobile || p.email})</option>)}
+                      {patients.filter(p => p.role === 'PATIENT').map(p => <option key={p.id} value={p.id}>{p.fullName} ({p.mobile || p.email})</option>)}
                     </select>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>

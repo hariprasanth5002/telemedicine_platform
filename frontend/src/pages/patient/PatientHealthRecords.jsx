@@ -4,7 +4,7 @@ import {
   Activity, Heart, Thermometer, Wind, Droplets, Scale, Ruler,
   FileText, Upload, Download, ChevronDown, ChevronUp, Plus, X,
   CheckSquare, Square, Calendar, AlertCircle, Stethoscope, Leaf,
-  Moon, Dumbbell, Coffee, Cigarette, FlaskConical, ClipboardList
+  Moon, Dumbbell, Coffee, Cigarette, FlaskConical, ClipboardList, Eye
 } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import api from '../../services/api';
@@ -26,6 +26,7 @@ const CONDITIONS = ['Diabetes', 'Hypertension', 'Asthma', 'Heart Disease', 'Kidn
 const ALLERGIES = ['Penicillin', 'Dust', 'Food Allergy', 'Drug Allergy', 'Latex', 'Pollen', 'Other'];
 const SYMPTOMS = ['Fever', 'Cough', 'Cold', 'Headache', 'Chest Pain', 'Breathing Difficulty', 'Fatigue', 'Vomiting', 'Diarrhea', 'Pain', 'Dizziness', 'Nausea'];
 const SEVERITY = ['MILD', 'MODERATE', 'SEVERE'];
+const DOC_CATEGORIES = ['Lab Report', 'Blood Test', 'Prescription', 'MRI', 'CT Scan', 'X-Ray', 'ECG', 'Ultrasound', 'Doctor Notes'];
 
 const VitalCard = ({ icon: Icon, label, value, unit, color = '#0057a0' }) => (
   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -79,6 +80,10 @@ const PatientHealthRecords = () => {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [uploads, setUploads] = useState([]);
+  const [uploadFile, setUploadFile] = useState(null);
+  const [uploadCategory, setUploadCategory] = useState('Lab Report');
+  const [uploading, setUploading] = useState(false);
 
   const [form, setForm] = useState({
     height: '', weight: '', bloodGroup: '', bloodPressure: '', pulse: '', oxygenSaturation: '', temperature: '',
@@ -95,8 +100,12 @@ const PatientHealthRecords = () => {
       setLoading(true);
       const res = await api.get(`/health-records/patient/${localUser.id || localUser.userId}`);
       const records = res.data?.data || [];
-      if (records.length > 0) {
-        const r = records[0];
+      
+      const uDocs = records.filter(r => r.type === 'UPLOAD');
+      setUploads(uDocs);
+
+      const r = records.find(r => r.type === 'GENERAL_CHECKUP');
+      if (r) {
         setRecord(r);
         setForm({
           height: r.height || '', weight: r.weight || '', bloodGroup: r.bloodGroup || '',
@@ -141,6 +150,29 @@ const PatientHealthRecords = () => {
       setTimeout(() => setSaved(false), 3000);
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
+  };
+
+  const handleUpload = async (e) => {
+    e.preventDefault();
+    if (!uploadFile) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', uploadFile);
+      formData.append('patientId', localUser.id || localUser.userId);
+      formData.append('category', uploadCategory);
+
+      await api.post('/health-records/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      setUploadFile(null);
+      fetchRecord();
+    } catch (err) {
+      console.error(err);
+      alert('Upload failed.');
+    } finally {
+      setUploading(false);
+    }
   };
 
   const f = (field) => ({ value: form[field], onChange: e => setForm(p => ({ ...p, [field]: e.target.value })), style: S.input, disabled: !editMode });
@@ -367,6 +399,58 @@ const PatientHealthRecords = () => {
               {!form.nextVisitDate && !form.followUpRemarks && <p style={{ color: '#94a3b8', fontSize: '0.875rem', margin: 0 }}>No follow-up scheduled.</p>}
             </div>
           )}
+        </SectionAccordion>
+
+        {/* UPLOADED DOCUMENTS */}
+        <SectionAccordion title="Uploaded Documents" icon={FileText} color="#0057a0">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {/* Upload Form */}
+            <form onSubmit={handleUpload} style={{ background: '#f8fafc', padding: 16, borderRadius: 12, border: '1px solid #e2e8f0', display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={S.label}>Category</div>
+                <select value={uploadCategory} onChange={e => setUploadCategory(e.target.value)} style={S.select} required>
+                  {DOC_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div style={{ flex: 2, minWidth: 200 }}>
+                <div style={S.label}>Select File</div>
+                <input type="file" onChange={e => setUploadFile(e.target.files[0])} style={{ ...S.input, background: '#fff' }} required />
+              </div>
+              <button type="submit" disabled={uploading || !uploadFile} style={{ ...S.saveBtn, padding: '10px 24px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Upload size={16} /> {uploading ? 'Uploading...' : 'Upload'}
+              </button>
+            </form>
+
+            {/* List */}
+            {uploads.length === 0 ? (
+              <p style={{ color: '#94a3b8', fontSize: '0.875rem', margin: 0 }}>No documents uploaded yet.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {uploads.map(doc => (
+                  <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fff', border: '1px solid #e2e8f0', padding: '12px 16px', borderRadius: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <div style={{ background: '#e0e7ff', padding: 10, borderRadius: 8, color: '#4f46e5' }}><FileText size={20} /></div>
+                      <div>
+                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{doc.fileName || doc.category}</div>
+                        <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 2 }}>
+                          {doc.category} • Uploaded by {doc.uploaderName || doc.uploaderId} on {new Date(doc.recordDate || doc.createdAt).toLocaleDateString()}
+                          {doc.consultationId && ` • Consultation: ${doc.consultationId.substring(0,6)}`}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <a href={api.defaults.baseURL.replace('/api/v1', '') + doc.fileUrl} target="_blank" rel="noreferrer" style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', color: '#475569', display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none', fontSize: '0.85rem', fontWeight: 600, background: '#fff' }}>
+                        <Eye size={14} /> Preview
+                      </a>
+                      <a href={api.defaults.baseURL.replace('/api/v1', '') + doc.fileUrl} download style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', color: '#475569', display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none', fontSize: '0.85rem', fontWeight: 600, background: '#f8fafc' }}>
+                        <Download size={14} /> Download
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </SectionAccordion>
 
         {editMode && (

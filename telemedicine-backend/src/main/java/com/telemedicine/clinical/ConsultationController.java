@@ -20,7 +20,7 @@ public class ConsultationController {
 
     /** Doctor creates a consultation for a specific patient */
     @PostMapping("/patient/{patientId}")
-    @PreAuthorize("hasRole('DOCTOR')")
+    @PreAuthorize("hasRole('DOCTOR') and @appointmentSecurity.canModifyPatientRecord(principal.id, #patientId)")
     public ResponseEntity<ApiResponse<Consultation>> createConsultation(
             @PathVariable String patientId,
             @RequestBody ConsultationDto dto,
@@ -30,7 +30,7 @@ public class ConsultationController {
 
     /** Doctor updates an existing consultation */
     @PutMapping("/{consultationId}")
-    @PreAuthorize("hasRole('DOCTOR')")
+    @PreAuthorize("hasRole('DOCTOR') and @appointmentSecurity.canModifyConsultation(principal.id, #consultationId)")
     public ResponseEntity<ApiResponse<Consultation>> updateConsultation(
             @PathVariable String consultationId,
             @RequestBody ConsultationDto dto,
@@ -48,7 +48,7 @@ public class ConsultationController {
 
     /** Doctor views a specific patient's consultations (must have a relationship) */
     @GetMapping("/patient/{patientId}")
-    @PreAuthorize("hasRole('DOCTOR')")
+    @PreAuthorize("hasRole('DOCTOR') and @appointmentSecurity.canViewPatient(principal.id, #patientId)")
     public ResponseEntity<ApiResponse<List<Consultation>>> getPatientConsultations(
             @PathVariable String patientId) {
         return ResponseEntity.ok(consultationService.getPatientConsultations(patientId));

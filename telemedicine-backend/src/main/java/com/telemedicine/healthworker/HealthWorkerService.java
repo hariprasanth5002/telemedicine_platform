@@ -48,6 +48,12 @@ public class HealthWorkerService {
                 : "Patient@123";
         user.setPassword(passwordEncoder.encode(rawPassword));
 
+        // Auto-compute age from DOB if present
+        if (user.getRoleSpecificDetails() == null) {
+            user.setRoleSpecificDetails(new com.telemedicine.common.entity.RoleSpecificDetails());
+        }
+        user.getRoleSpecificDetails().computeAge();
+
         User saved = userRepository.save(user);
         saved.setPassword(null); // don't expose the hash
 

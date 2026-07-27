@@ -3,7 +3,7 @@ import { styled } from '@mui/system';
 import { theme } from '../../theme/constants';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Activity, FileText, Stethoscope, Pill, Plus } from 'lucide-react';
+import { ArrowLeft, Activity, FileText, Stethoscope, Pill, Plus, Eye, Download, Upload } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import api from '../../services/api';
 import { createConsultation } from '../../services/consultationService';
@@ -163,6 +163,7 @@ const PatientWorkspace = () => {
   const navigate = useNavigate();
   const [patient, setPatient] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
+  const [hasActiveAppointment, setHasActiveAppointment] = useState(false);
   
   // Data states
   const [consultations, setConsultations] = useState([]);
@@ -170,15 +171,15 @@ const PatientWorkspace = () => {
   const [records, setRecords] = useState([]);
   
   // Modals
-  const [showConsultModal, setShowConsultModal] = useState(false);
   const [showPrescriptModal, setShowPrescriptModal] = useState(false);
   const [showRecordModal, setShowRecordModal] = useState(false);
 
   // Form states
-  const [consultForm, setConsultForm] = useState({ diagnosis: '', observations: '', doctorNotes: '', notes: '' });
   const [prescriptForm, setPrescriptForm] = useState({ notes: '', medicines: [] });
   const [newMed, setNewMed] = useState({ name: '', dosage: '', morning: false, afternoon: false, night: false, instructions: '', durationDays: 1 });
-  const [recordForm, setRecordForm] = useState({ type: 'LAB_RESULT', description: '' });
+  const [recordForm, setRecordForm] = useState({ category: 'Lab Report', file: null });
+  const [uploading, setUploading] = useState(false);
+  const DOC_CATEGORIES = ['Lab Report', 'Blood Test', 'Prescription', 'MRI', 'CT Scan', 'X-Ray', 'ECG', 'Ultrasound', 'Doctor Notes'];
 
   useEffect(() => {
     fetchData();
@@ -197,25 +198,28 @@ const PatientWorkspace = () => {
 
       const rRes = await api.get(`/health-records/patient/${id}`);
       setRecords(rRes.data.data);
+
+      const apptRes = await api.get(`/appointments/doctor/my`);
+      const doctorAppointments = apptRes.data?.data || [];
+      setHasActiveAppointment(doctorAppointments.some(a => a.patientId === id && a.status === 'ACTIVE'));
     } catch (err) {
       console.error(err);
     }
   };
 
-  const handleCreateConsultation = async (e) => {
-    e.preventDefault();
+  const handleStartConsultation = async () => {
     try {
-      await createConsultation(id, {
-        primaryDiagnosis: consultForm.diagnosis,
-        observations: consultForm.observations,
-        doctorNotes: consultForm.doctorNotes,
-        notes: consultForm.notes,
+      const apptRes = await api.get(`/appointments/doctor/my`);
+      const activeAppt = apptRes.data?.data?.find(a => a.patientId === id && a.status === 'ACTIVE');
+
+      const res = await api.post(`/consultations/patient/${id}`, {
+         appointmentId: activeAppt ? activeAppt.id : null
       });
-      setShowConsultModal(false);
-      setConsultForm({ diagnosis: '', observations: '', doctorNotes: '', notes: '' });
-      fetchData();
-    } catch (err) {
-      console.error(err);
+      const newConsultation = res.data.data;
+      navigate(`/doctor/consultation/${newConsultation.id}`, { state: { patientId: id } });
+    } catch (e) {
+      console.error(e);
+      alert('Failed to start consultation');
     }
   };
 
@@ -243,13 +247,35 @@ const PatientWorkspace = () => {
 
   const handleCreateRecord = async (e) => {
     e.preventDefault();
+    if (!recordForm.file) return;
+    setUploading(true);
     try {
-      await api.post('/health-records', { ...recordForm, patientId: id, recordDate: new Date() });
+      const formData = new FormData();
+      formData.append('file', recordForm.file);
+      formData.append('patientId', id);
+      formData.append('category', recordForm.category);
+      
+      const apptRes = await api.get(`/appointments/doctor/my`);
+      const activeAppt = apptRes.data?.data?.find(a => a.patientId === id && a.status === 'ACTIVE');
+      if (activeAppt) {
+        // Link to consultation if one exists for this appt
+        const consultationId = consultations.length > 0 ? consultations[0].id : null; 
+        if (consultationId) {
+            formData.append('consultationId', consultationId);
+        }
+      }
+
+      await api.post('/health-records/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
       setShowRecordModal(false);
-      setRecordForm({ type: 'LAB_RESULT', description: '' });
+      setRecordForm({ category: 'Lab Report', file: null });
       fetchData();
     } catch (err) {
       console.error(err);
+      alert('Upload failed');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -278,7 +304,7 @@ const PatientWorkspace = () => {
           <Tab active={activeTab === 'overview'} onClick={() => setActiveTab('overview')}><Activity size={18}/> Overview</Tab>
           <Tab active={activeTab === 'consultations'} onClick={() => setActiveTab('consultations')}><Stethoscope size={18}/> Consultations</Tab>
           <Tab active={activeTab === 'prescriptions'} onClick={() => setActiveTab('prescriptions')}><Pill size={18}/> Prescriptions</Tab>
-          <Tab active={activeTab === 'records'} onClick={() => setActiveTab('records')}><FileText size={18}/> Health Records</Tab>
+          <Tab active={activeTab === 'records'} onClick={() => setActiveTab('records')}><FileText size={18}/> Medical Documents</Tab>
         </Tabs>
 
         <AnimatePresence mode="wait">
@@ -292,9 +318,14 @@ const PatientWorkspace = () => {
                 </div>
                 <div style={{ padding: '20px', backgroundColor: theme.colors.background.subtle, borderRadius: '12px' }}>
                   <h3 style={{ margin: '0 0 10px 0' }}>Quick Actions</h3>
-                  <Button onClick={() => setShowConsultModal(true)} style={{ width: '100%', marginBottom: '10px' }}><Plus size={16}/> New Consultation</Button>
-                  <Button onClick={() => setShowPrescriptModal(true)} style={{ width: '100%', marginBottom: '10px' }}><Plus size={16}/> Write Prescription</Button>
-                  <Button onClick={() => setShowRecordModal(true)} style={{ width: '100%' }}><Plus size={16}/> Upload Record</Button>
+                  {!hasActiveAppointment && (
+                    <div style={{ marginBottom: '16px', padding: '10px 14px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '8px', color: '#dc2626', fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Activity size={16} /> No active appointment. Modifications are disabled.
+                    </div>
+                  )}
+                  <Button disabled={!hasActiveAppointment} onClick={handleStartConsultation} style={{ width: '100%', marginBottom: '10px', opacity: hasActiveAppointment ? 1 : 0.6 }}><Plus size={16}/> New Consultation</Button>
+                  <Button disabled={!hasActiveAppointment} onClick={() => setShowPrescriptModal(true)} style={{ width: '100%', marginBottom: '10px', opacity: hasActiveAppointment ? 1 : 0.6 }}><Plus size={16}/> Write Prescription</Button>
+                  <Button disabled={!hasActiveAppointment} onClick={() => setShowRecordModal(true)} style={{ width: '100%', opacity: hasActiveAppointment ? 1 : 0.6 }}><Plus size={16}/> Upload Record</Button>
                 </div>
               </div>
             </ContentArea>
@@ -303,8 +334,11 @@ const PatientWorkspace = () => {
           {activeTab === 'consultations' && (
             <ContentArea key="consultations" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <ActionHeader>
-                <h2>Consultation History</h2>
-                <Button onClick={() => setShowConsultModal(true)}><Plus size={16}/> New Consultation</Button>
+                <div>
+                  <h2>Consultation History</h2>
+                  {!hasActiveAppointment && <p style={{ margin: '4px 0 0', color: '#dc2626', fontSize: '0.85rem', fontWeight: 600 }}>No active appointment. Modifications are disabled.</p>}
+                </div>
+                <Button disabled={!hasActiveAppointment} onClick={handleStartConsultation} style={{ opacity: hasActiveAppointment ? 1 : 0.6 }}><Plus size={16}/> New Consultation</Button>
               </ActionHeader>
               {consultations.length === 0 ? <p>No consultations found.</p> : (
                 consultations.map(c => (
@@ -320,8 +354,11 @@ const PatientWorkspace = () => {
           {activeTab === 'prescriptions' && (
             <ContentArea key="prescriptions" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <ActionHeader>
-                <h2>Prescriptions</h2>
-                <Button onClick={() => setShowPrescriptModal(true)}><Plus size={16}/> Write Prescription</Button>
+                <div>
+                  <h2>Prescriptions</h2>
+                  {!hasActiveAppointment && <p style={{ margin: '4px 0 0', color: '#dc2626', fontSize: '0.85rem', fontWeight: 600 }}>No active appointment. Modifications are disabled.</p>}
+                </div>
+                <Button disabled={!hasActiveAppointment} onClick={() => setShowPrescriptModal(true)} style={{ opacity: hasActiveAppointment ? 1 : 0.6 }}><Plus size={16}/> Write Prescription</Button>
               </ActionHeader>
               {prescriptions.length === 0 ? <p>No prescriptions found.</p> : (
                 prescriptions.map(p => (
@@ -341,44 +378,42 @@ const PatientWorkspace = () => {
           {activeTab === 'records' && (
             <ContentArea key="records" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <ActionHeader>
-                <h2>Health Records</h2>
-                <Button onClick={() => setShowRecordModal(true)}><Plus size={16}/> Upload Record</Button>
+                <div>
+                  <h2>Medical Documents</h2>
+                  {!hasActiveAppointment && <p style={{ margin: '4px 0 0', color: '#dc2626', fontSize: '0.85rem', fontWeight: 600 }}>No active appointment. Modifications are disabled.</p>}
+                </div>
+                <Button disabled={!hasActiveAppointment} onClick={() => setShowRecordModal(true)} style={{ opacity: hasActiveAppointment ? 1 : 0.6 }}><Plus size={16}/> Upload Document</Button>
               </ActionHeader>
-              {records.length === 0 ? <p>No health records found.</p> : (
-                records.map(r => (
-                  <div key={r.id} style={{ borderBottom: '1px solid #eee', padding: '15px 0' }}>
-                    <strong>{r.type}</strong> - {new Date(r.recordDate || r.createdAt).toLocaleDateString()}
-                    <p style={{ color: '#666', fontSize: '0.9rem', margin: '5px 0' }}>{r.description}</p>
-                  </div>
-                ))
+              {records.filter(r => r.type === 'UPLOAD').length === 0 ? <p>No documents found.</p> : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {records.filter(r => r.type === 'UPLOAD').map(doc => (
+                    <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fff', border: '1px solid #e2e8f0', padding: '12px 16px', borderRadius: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{ background: '#e0e7ff', padding: 10, borderRadius: 8, color: '#4f46e5' }}><FileText size={20} /></div>
+                        <div>
+                          <div style={{ fontWeight: 600, color: '#0f172a' }}>{doc.fileName || doc.category}</div>
+                          <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 2 }}>
+                            {doc.category} • Uploaded by {doc.uploaderName || doc.uploaderId} on {new Date(doc.recordDate || doc.createdAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <a href={api.defaults.baseURL.replace('/api/v1', '') + doc.fileUrl} target="_blank" rel="noreferrer" style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', color: '#475569', display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none', fontSize: '0.85rem', fontWeight: 600, background: '#fff' }}>
+                          <Eye size={14} /> Preview
+                        </a>
+                        <a href={api.defaults.baseURL.replace('/api/v1', '') + doc.fileUrl} download style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', color: '#475569', display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none', fontSize: '0.85rem', fontWeight: 600, background: '#f8fafc' }}>
+                          <Download size={14} /> Download
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </ContentArea>
           )}
         </AnimatePresence>
 
         {/* Modals */}
-        {showConsultModal && (
-          <ModalOverlay onClick={() => setShowConsultModal(false)}>
-            <ModalContent onClick={e => e.stopPropagation()}>
-              <h2>New Consultation</h2>
-              <form onSubmit={handleCreateConsultation}>
-                <FormGroup>
-                  <Label>Diagnosis</Label>
-                  <Input required value={consultForm.diagnosis} onChange={e => setConsultForm({...consultForm, diagnosis: e.target.value})} />
-                </FormGroup>
-                <FormGroup>
-                  <Label>Observations</Label>
-                  <Textarea value={consultForm.observations} onChange={e => setConsultForm({...consultForm, observations: e.target.value})} />
-                </FormGroup>
-                <FormGroup>
-                  <Label>Doctor Notes (Internal)</Label>
-                  <Textarea value={consultForm.doctorNotes} onChange={e => setConsultForm({...consultForm, doctorNotes: e.target.value})} />
-                </FormGroup>
-                <Button type="submit">Save Consultation</Button>
-              </form>
-            </ModalContent>
-          </ModalOverlay>
-        )}
 
         {showPrescriptModal && (
           <ModalOverlay onClick={() => setShowPrescriptModal(false)}>
@@ -410,22 +445,21 @@ const PatientWorkspace = () => {
         {showRecordModal && (
           <ModalOverlay onClick={() => setShowRecordModal(false)}>
             <ModalContent onClick={e => e.stopPropagation()}>
-              <h2>Add Health Record</h2>
+              <h2>Upload Medical Document</h2>
               <form onSubmit={handleCreateRecord}>
                 <FormGroup>
-                  <Label>Record Type</Label>
-                  <select value={recordForm.type} onChange={e => setRecordForm({...recordForm, type: e.target.value})} style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #ddd' }}>
-                    <option value="LAB_RESULT">Lab Result</option>
-                    <option value="SCAN">Scan (X-Ray/MRI)</option>
-                    <option value="VITAL_SIGNS">Vital Signs</option>
-                    <option value="CLINICAL_NOTE">Clinical Note</option>
+                  <Label>Category</Label>
+                  <select value={recordForm.category} onChange={e => setRecordForm({...recordForm, category: e.target.value})} style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #ddd' }}>
+                    {DOC_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </FormGroup>
                 <FormGroup>
-                  <Label>Description</Label>
-                  <Textarea value={recordForm.description} onChange={e => setRecordForm({...recordForm, description: e.target.value})} />
+                  <Label>Select File</Label>
+                  <Input type="file" onChange={e => setRecordForm({...recordForm, file: e.target.files[0]})} required />
                 </FormGroup>
-                <Button type="submit">Save Record</Button>
+                <Button type="submit" disabled={uploading || !recordForm.file}>
+                  {uploading ? 'Uploading...' : 'Upload Document'}
+                </Button>
               </form>
             </ModalContent>
           </ModalOverlay>

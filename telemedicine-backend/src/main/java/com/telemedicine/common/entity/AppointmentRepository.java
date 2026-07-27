@@ -13,4 +13,6 @@ public interface AppointmentRepository extends MongoRepository<Appointment, Stri
     List<Appointment> findByDoctorIdAndAppointmentDate(String doctorId, LocalDate date);
     List<Appointment> findByDoctorIdAndStatusOrderByAppointmentDateDesc(String doctorId, String status);
     List<Appointment> findByHealthWorkerIdOrderByAppointmentDateDesc(String healthWorkerId);
+    boolean existsByDoctorIdAndPatientIdAndStatus(String doctorId, String patientId, String status);
+    boolean existsByDoctorIdAndPatientId(String doctorId, String patientId);
 }

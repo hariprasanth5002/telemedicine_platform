@@ -3,7 +3,10 @@ package com.telemedicine.clinical;
 import com.telemedicine.common.dto.ApiResponse;
 import com.telemedicine.common.entity.Prescription;
 import com.telemedicine.common.entity.PrescriptionRepository;
+import com.telemedicine.common.entity.Consultation;
+import com.telemedicine.common.entity.ConsultationRepository;
 import com.telemedicine.dashboard.NotificationService;
+import com.telemedicine.audit.AuditLogService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,10 +24,24 @@ public class PrescriptionService {
     private PrescriptionRepository prescriptionRepository;
 
     @Autowired
+    private ConsultationRepository consultationRepository;
+
+    @Autowired
     private NotificationService notificationService;
+
+    @Autowired
+    private AuditLogService auditLogService;
 
     public ApiResponse<Prescription> createPrescription(Prescription prescription) {
         try {
+            if (prescription.getConsultationId() != null) {
+                Consultation consultation = consultationRepository.findById(prescription.getConsultationId())
+                        .orElseThrow(() -> new RuntimeException("Consultation not found"));
+                if ("COMPLETED".equals(consultation.getStatus())) {
+                    throw new RuntimeException("Cannot create prescription for a completed consultation. Doctors may prescribe only during ACTIVE consultation.");
+                }
+            }
+
             if (prescription.getPrescriptionDate() == null) {
                 prescription.setPrescriptionDate(new Date());
             }
@@ -41,6 +58,19 @@ public class PrescriptionService {
                     notificationService.notifyPrescriptionCreated(saved.getPatientId(), saved.getId());
                 } catch (Exception ne) {
                     log.warn("Failed to send prescription notification: {}", ne.getMessage());
+                }
+                // Audit: prescription added
+                try {
+                    auditLogService.logAction(
+                            saved.getDoctorId(),
+                            saved.getPatientId(),
+                            null,
+                            "PRESCRIPTION_ADDED",
+                            null,
+                            saved.getId()
+                    );
+                } catch (Exception ae) {
+                    log.warn("Failed to write prescription audit log: {}", ae.getMessage());
                 }
             }
 

@@ -41,11 +41,17 @@ const Login = () => {
       setLoading(true);
       const response = await loginUser(data);
       if (response.success) {
-        const { token, role, id, fullName, email } = response.data;
+        const { token, role, id, fullName, email, status } = response.data;
         localStorage.setItem('token', token);
         localStorage.setItem('userRole', role);
-        localStorage.setItem('user', JSON.stringify({ userId: id, fullName, email, role }));
-        navigate(ROLE_HOME[role] || '/');
+        localStorage.setItem('userStatus', status);
+        localStorage.setItem('user', JSON.stringify({ userId: id, fullName, email, role, status }));
+        
+        if (status === 'PENDING_VERIFICATION') {
+          navigate('/pending-verification');
+        } else {
+          navigate(ROLE_HOME[role] || '/');
+        }
       } else {
         setError(response.message || 'Login failed');
       }

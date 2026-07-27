@@ -3,6 +3,8 @@ package com.telemedicine.clinical;
 import com.telemedicine.common.dto.ApiResponse;
 import com.telemedicine.common.entity.HealthRecord;
 import com.telemedicine.common.entity.HealthRecordRepository;
+import com.telemedicine.common.entity.Consultation;
+import com.telemedicine.common.entity.ConsultationRepository;
 import com.telemedicine.dashboard.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,9 +19,20 @@ public class HealthRecordService {
     private HealthRecordRepository healthRecordRepository;
 
     @Autowired
+    private ConsultationRepository consultationRepository;
+
+    @Autowired
     private NotificationService notificationService;
 
     public ApiResponse<HealthRecord> createHealthRecord(HealthRecord record, String actorId) {
+        if (record.getConsultationId() != null) {
+            Consultation consultation = consultationRepository.findById(record.getConsultationId())
+                    .orElseThrow(() -> new RuntimeException("Consultation not found"));
+            if ("COMPLETED".equals(consultation.getStatus())) {
+                throw new RuntimeException("403: Cannot add records to a completed consultation.");
+            }
+        }
+
         record.setCreatedAt(new Date());
         record.setUpdatedAt(new Date());
         HealthRecord saved = healthRecordRepository.save(record);
@@ -41,6 +54,15 @@ public class HealthRecordService {
     public ApiResponse<HealthRecord> updateHealthRecord(String id, HealthRecord updated, String actorId) {
         HealthRecord existing = healthRecordRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Health record not found"));
+
+        if (existing.getConsultationId() != null) {
+            Consultation consultation = consultationRepository.findById(existing.getConsultationId())
+                    .orElse(null);
+            if (consultation != null && "COMPLETED".equals(consultation.getStatus())) {
+                throw new RuntimeException("403: Cannot modify records of a completed consultation.");
+            }
+        }
+
         updated.setId(id);
         updated.setCreatedAt(existing.getCreatedAt());
         updated.setUpdatedAt(new Date());

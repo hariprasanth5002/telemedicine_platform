@@ -45,4 +45,20 @@ public class NotificationService {
     public void notifyVitalsLogged(String doctorId, String patientName, String visitId) {
         createNotification(doctorId, "Field Vitals Recorded", "Health Worker recorded new vitals for " + patientName + ".", "FIELD_VITALS", visitId);
     }
+
+    public void notifyConsultationCreated(String patientId, String consultationId) {
+        createNotification(patientId, "Consultation Started", "Your doctor has started a consultation session.", "CONSULTATION_CREATED", consultationId);
+    }
+
+    public void notifyReportUploaded(String patientId, String uploaderName, String recordId) {
+        createNotification(patientId, "Medical Report Uploaded", uploaderName + " uploaded a new medical document to your health records.", "REPORT_UPLOADED", recordId);
+    }
+
+    public void notifyAppointmentAccepted(String patientId, String appointmentId) {
+        createNotification(patientId, "Appointment Accepted", "Your appointment has been accepted by the doctor. Please prepare for your visit.", "APPOINTMENT_ACCEPTED", appointmentId);
+    }
+
+    public void notifyAppointmentCompleted(String patientId, String appointmentId) {
+        createNotification(patientId, "Appointment Completed", "Your consultation has been completed. You can now view your prescription and reports.", "APPOINTMENT_COMPLETED", appointmentId);
+    }
 }

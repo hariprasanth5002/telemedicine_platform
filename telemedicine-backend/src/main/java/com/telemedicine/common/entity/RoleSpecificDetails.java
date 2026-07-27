@@ -5,6 +5,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.ZoneId;
 import java.util.Date;
 
 @Data
@@ -15,9 +18,22 @@ public class RoleSpecificDetails {
 
     // Patient Details
     private Date dateOfBirth;
+    private Integer age;          // auto-calculated from dateOfBirth
     private String gender;
     private String address;
     private String bloodGroup;
+
+    /**
+     * Calculates and sets age from dateOfBirth.
+     * Call this after setting dateOfBirth.
+     */
+    public void computeAge() {
+        if (this.dateOfBirth != null) {
+            LocalDate dob = this.dateOfBirth.toInstant()
+                    .atZone(ZoneId.systemDefault()).toLocalDate();
+            this.age = Period.between(dob, LocalDate.now()).getYears();
+        }
+    }
 
     // Doctor Details
     private String medicalRegistrationNumber;
@@ -29,13 +45,18 @@ public class RoleSpecificDetails {
     private String availability;
     private String languages;
     private String profilePhoto;
+    private String qualification;
+    private String registrationDate;
+    private Double consultationFee;
 
     // Health Worker Details
     private String employeeId;
     private String phc;
     private String designation;
+    private String issuingAuthority;
 
     // Pharmacy Details
     private String licenseNumber;
     private String pharmacyName;
+    private String expiryDate;
 }

@@ -13,6 +13,7 @@ import HealthcareTeam      from '../../assets/images/HealthcareTeam.jpeg';
 import HealthWorkerBackground from '../../assets/images/HealthWorkerBackground.jpg';
 import PharmacyBackground  from '../../assets/images/PharmacyBackground.jpeg';
 import PatientBackground   from '../../assets/images/PatientBackground.jpeg';
+import AiSliderImage       from '../../assets/images/ai_slider_card_image.jpeg';
 
 // ─── Slide data ────────────────────────────────────────────────────
 const SLIDES = [
@@ -43,7 +44,7 @@ const SLIDES = [
     id: 3,
     title: 'AI Health Assistant',
     description: 'Get AI-powered symptom analysis, personalised health advice, and instant answers to your medical queries—24/7.',
-    image: 'https://images.unsplash.com/photo-1655720033654-a4239dd42d10?w=1200&q=80&auto=format&fit=crop',
+    image: AiSliderImage,
     fallback: PatientBackground,
     cta: 'Try Now',
     path: '/patient/ai-assistant',
@@ -54,7 +55,7 @@ const SLIDES = [
     id: 4,
     title: 'Health Worker Home Visit',
     description: 'Request a certified community health worker for blood pressure checks, wound dressings, injections and more—at your doorstep.',
-    image: 'https://images.unsplash.com/photo-1559757175-0eb30cd8c063?w=1200&q=80&auto=format&fit=crop',
+    image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=1200&q=80&auto=format&fit=crop',
     fallback: HealthWorkerBackground,
     cta: 'Request Visit',
     path: '/patient/health-worker',

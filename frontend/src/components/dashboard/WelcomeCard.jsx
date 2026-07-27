@@ -2,7 +2,6 @@ import React from 'react';
 import { styled } from '@mui/system';
 import { theme } from '../../theme/constants';
 import { motion } from 'framer-motion';
-import { ShieldCheck, Clock, Activity } from 'lucide-react';
 import LoadingSkeleton from '../common/LoadingSkeleton';
 
 const CardContainer = styled(motion.div)({
@@ -101,22 +100,6 @@ const WelcomeCard = ({ summary, user, loading }) => {
         <Greeting>Welcome back, {patientName}!</Greeting>
         <SubGreeting>Here is your health summary for today.</SubGreeting>
       </Content>
-      <StatsContainer>
-        <StatItem>
-          <Activity size={20} />
-          <span>{accountStatus}</span>
-        </StatItem>
-        <StatItem>
-          <ShieldCheck size={20} />
-          <span>{verificationStatus}</span>
-        </StatItem>
-        {lastLogin && (
-          <StatItem>
-            <Clock size={20} />
-            <span>Last Login: {new Date(lastLogin).toLocaleDateString()}</span>
-          </StatItem>
-        )}
-      </StatsContainer>
     </CardContainer>
   );
 };

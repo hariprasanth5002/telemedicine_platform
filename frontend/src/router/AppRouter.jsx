@@ -5,6 +5,7 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import LandingPage from '../pages/LandingPage';
 import RoleSelection from '../pages/RoleSelection';
 import Login from '../pages/auth/Login';
+import PendingVerification from '../pages/auth/PendingVerification';
 import PatientRegistration from '../pages/auth/PatientRegistration';
 import DoctorRegistration from '../pages/auth/DoctorRegistration';
 import HealthWorkerRegistration from '../pages/auth/HealthWorkerRegistration';
@@ -18,9 +19,12 @@ import PatientHealthWorker from '../pages/patient/PatientHealthWorker';
 import PatientPrescriptions from '../pages/patient/PatientPrescriptions';
 import PatientInvoices from '../pages/patient/PatientInvoices';
 import PatientPharmacy from '../pages/patient/PatientPharmacy';
+import NotificationsPage from '../pages/patient/NotificationsPage';
 
 import DoctorDashboard from '../pages/doctor/DoctorDashboard';
 import PatientWorkspace from '../pages/doctor/PatientWorkspace';
+import ActiveConsultation from '../pages/doctor/ActiveConsultation';
+import AuditLogPage from '../pages/doctor/AuditLogPage';
 
 import HealthWorkerDashboard from '../pages/healthworker/HealthWorkerDashboard';
 import PharmacyDashboard from '../pages/pharmacy/PharmacyDashboard';
@@ -28,6 +32,7 @@ import AdminDashboard from '../pages/admin/AdminDashboard';
 
 import ProfileSettings from '../pages/profile/ProfileSettings';
 import ComingSoon from '../pages/ComingSoon';
+import PrintablePrescription from '../pages/shared/PrintablePrescription';
 
 const P = ({ role, children }) => (
   <ProtectedRoute allowedRole={role}>{children}</ProtectedRoute>
@@ -39,6 +44,7 @@ const AppRouter = () => (
     <Route path="/"                       element={<LandingPage />} />
     <Route path="/get-started"            element={<RoleSelection />} />
     <Route path="/login"                  element={<Login />} />
+    <Route path="/pending-verification"   element={<PendingVerification />} />
     <Route path="/register/patient"       element={<PatientRegistration />} />
     <Route path="/register/doctor"        element={<DoctorRegistration />} />
     <Route path="/register/healthworker"  element={<HealthWorkerRegistration />} />
@@ -57,10 +63,13 @@ const AppRouter = () => (
     <Route path="/patient/emergency"      element={<P role="PATIENT"><ComingSoon /></P>} />
     <Route path="/patient/centers"        element={<P role="PATIENT"><ComingSoon /></P>} />
     <Route path="/patient/profile"        element={<P role="PATIENT"><ProfileSettings /></P>} />
+    <Route path="/patient/notifications"  element={<P role="PATIENT"><NotificationsPage /></P>} />
 
     {/* ── Doctor ── */}
     <Route path="/doctor/dashboard"       element={<P role="DOCTOR"><DoctorDashboard /></P>} />
     <Route path="/doctor/patient/:id"     element={<P role="DOCTOR"><PatientWorkspace /></P>} />
+    <Route path="/doctor/consultation/:consultationId" element={<P role="DOCTOR"><ActiveConsultation /></P>} />
+    <Route path="/doctor/audit-logs"     element={<P role="DOCTOR"><AuditLogPage /></P>} />
     <Route path="/doctor/profile"         element={<P role="DOCTOR"><ProfileSettings /></P>} />
 
     {/* ── Health Worker ── */}
@@ -74,6 +83,9 @@ const AppRouter = () => (
     {/* ── Admin ── */}
     <Route path="/admin/dashboard"        element={<P role="ADMIN"><AdminDashboard /></P>} />
     <Route path="/admin/profile"          element={<P role="ADMIN"><ProfileSettings /></P>} />
+
+    {/* ── Shared ── */}
+    <Route path="/prescription/:id/print" element={<PrintablePrescription />} />
 
     {/* ── Fallback ── */}
     <Route path="*" element={<Navigate to="/" replace />} />

@@ -32,4 +32,8 @@ public class DoctorRegistrationRequest {
     private String hospital;
 
     private Integer experience;
+    
+    private String qualification;
+    private String registrationDate;
+    private Double consultationFee;
 }

@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Pill, Search, Download, Clock } from 'lucide-react';
+import { Pill, Search, Download, Clock, Printer } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import { getPatientPrescriptions } from '../../services/prescriptionService';
+import { useNavigate } from 'react-router-dom';
 
 const PatientPrescriptions = () => {
   const [prescriptions, setPrescriptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const localUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchPrescriptions();
@@ -69,8 +71,8 @@ const PatientPrescriptions = () => {
                       Prescribed by Dr. {prescription.doctorId || 'Doctor'} on {new Date(prescription.issuedDate).toLocaleDateString()}
                     </div>
                   </div>
-                  <button style={{ background: 'none', border: '1.5px solid #cbd5e1', padding: '8px 16px', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: '#475569', fontWeight: 600, fontSize: '0.85rem' }}>
-                    <Download size={14} /> Download PDF
+                  <button onClick={() => navigate(`/prescription/${prescription.id}/print`)} style={{ background: 'none', border: '1.5px solid #cbd5e1', padding: '8px 16px', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: '#475569', fontWeight: 600, fontSize: '0.85rem' }}>
+                    <Printer size={14} /> Print / View PDF
                   </button>
                 </div>
 
