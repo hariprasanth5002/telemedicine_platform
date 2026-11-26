@@ -7,6 +7,7 @@ import {
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import { getMyConsultationRequests, getMyConsultations } from '../../services/consultationService';
 import { getPatientPrescriptions } from '../../services/prescriptionService';
+import { getPatientAppointments } from '../../services/appointmentService';
 import { useNavigate } from 'react-router-dom';
 
 const STATUS = {
@@ -24,6 +25,7 @@ const PatientConsultations = () => {
   const [requests, setRequests] = useState([]);
   const [consultations, setConsultations] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
+  const [pendingAppointments, setPendingAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const navigate = useNavigate();
@@ -34,14 +36,19 @@ const PatientConsultations = () => {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [reqRes, consultRes, prescRes] = await Promise.allSettled([
+      const [reqRes, consultRes, prescRes, apptRes] = await Promise.allSettled([
         getMyConsultationRequests(),
         getMyConsultations(),
         getPatientPrescriptions(localUser.id || localUser.userId),
+        getPatientAppointments(),
       ]);
       if (reqRes.status === 'fulfilled') setRequests(reqRes.value?.data || []);
       if (consultRes.status === 'fulfilled') setConsultations(consultRes.value?.data || []);
       if (prescRes.status === 'fulfilled') setPrescriptions(prescRes.value?.data || []);
+      if (apptRes.status === 'fulfilled') {
+        const appts = apptRes.value?.data || [];
+        setPendingAppointments(appts.filter(a => a.status === 'PENDING_PATIENT_CONFIRMATION'));
+      }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
   };
@@ -66,6 +73,23 @@ const PatientConsultations = () => {
             <Plus size={16} /> Book New
           </button>
         </div>
+
+        {/* Pending appointment confirmation banner */}
+        {pendingAppointments.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            onClick={() => navigate('/patient/appointments')}
+            style={{ background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 14, padding: '14px 20px', marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12 }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <AlertCircle size={20} color="#d97706" />
+              <span style={{ color: '#92400e', fontWeight: 600, fontSize: '0.9rem' }}>
+                {pendingAppointments.length} appointment{pendingAppointments.length > 1 ? 's' : ''} waiting for your confirmation
+              </span>
+            </div>
+            <span style={{ color: '#d97706', fontWeight: 700, fontSize: '0.875rem', whiteSpace: 'nowrap' }}>View &rarr;</span>
+          </motion.div>
+        )}
 
         {/* Tabs */}
         <div style={{ display: 'flex', gap: 4, background: '#f1f5f9', borderRadius: 12, padding: 4, marginBottom: 24, width: 'fit-content' }}>

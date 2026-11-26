@@ -2,7 +2,7 @@ import React from 'react';
 import { styled } from '@mui/system';
 import { theme } from '../../theme/constants';
 import { motion } from 'framer-motion';
-import { Stethoscope, Calendar, MapPin, FileText, Pill } from 'lucide-react';
+import { Stethoscope, Calendar, MapPin, FileText, Pill, Activity } from 'lucide-react';
 import EmptyState from '../common/EmptyState';
 import { CardSkeleton } from '../common/LoadingSkeleton';
 
@@ -123,6 +123,14 @@ const ConsultationCard = ({ consultation, loading }) => {
     );
   }
 
+  const diagnosis = consultation.diagnosis || consultation.primaryDiagnosis || consultation.secondaryDiagnosis || 'General clinical consultation';
+  const notes = consultation.doctorNotes || consultation.patientVisibleNotes || consultation.observations || 'Consultation completed.';
+  const prescSummary = consultation.prescriptionSummary || (consultation.prescriptionId ? 'Prescription attached' : 'No prescription recorded for this visit');
+  const doctorName = consultation.doctorName || 'Attending Physician';
+  const dateStr = (consultation.consultationDate || consultation.createdAt) 
+    ? new Date(consultation.consultationDate || consultation.createdAt).toLocaleDateString() 
+    : 'Recent';
+
   return (
     <CardContainer
       initial={{ opacity: 0, scale: 0.95 }}
@@ -131,32 +139,30 @@ const ConsultationCard = ({ consultation, loading }) => {
     >
       <Header>
         <DoctorInfo>
-          <Avatar>{consultation.doctorName ? consultation.doctorName.charAt(0) : 'D'}</Avatar>
+          <Avatar>{doctorName ? doctorName.replace('Dr. ', '').charAt(0) : 'D'}</Avatar>
           <div>
-            <DocName>{consultation.doctorName || 'Unknown Doctor'}</DocName>
-            <InfoText><MapPin size={14} /> {consultation.hospital || 'N/A'}</InfoText>
-            <InfoText><Calendar size={14} /> {new Date(consultation.consultationDate).toLocaleDateString()}</InfoText>
+            <DocName>{doctorName}</DocName>
+            <InfoText><MapPin size={14} /> {consultation.hospital || 'Telehealth Department'}</InfoText>
+            <InfoText><Calendar size={14} /> {dateStr}</InfoText>
           </div>
         </DoctorInfo>
-        <StatusBadge>Completed</StatusBadge>
+        <StatusBadge>{consultation.status || 'Completed'}</StatusBadge>
       </Header>
 
       <Section>
         <SectionTitle><Activity size={16} color={theme.colors.secondary.main}/> Diagnosis</SectionTitle>
-        <ContentText>{consultation.diagnosis}</ContentText>
+        <ContentText>{diagnosis}</ContentText>
       </Section>
 
       <Section>
         <SectionTitle><FileText size={16} color={theme.colors.accent.main}/> Doctor Notes</SectionTitle>
-        <ContentText>{consultation.doctorNotes}</ContentText>
+        <ContentText>{notes}</ContentText>
       </Section>
 
       <Section>
         <SectionTitle><Pill size={16} color={theme.colors.warning.main}/> Prescription Summary</SectionTitle>
-        <ContentText>{consultation.prescriptionSummary}</ContentText>
+        <ContentText>{prescSummary}</ContentText>
       </Section>
-
-      <ActionButton>View Full Consultation</ActionButton>
     </CardContainer>
   );
 };

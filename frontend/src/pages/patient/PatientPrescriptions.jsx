@@ -66,9 +66,9 @@ const PatientPrescriptions = () => {
                 {/* Header */}
                 <div style={{ padding: '16px 24px', background: '#f8fafc', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <h3 style={{ margin: 0, color: '#0f172a', fontSize: '1.1rem' }}>Prescription for {prescription.diagnosis || 'Consultation'}</h3>
+                    <h3 style={{ margin: 0, color: '#0f172a', fontSize: '1.1rem' }}>Prescription for {prescription.diagnosis || 'General Consultation'}</h3>
                     <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: 4 }}>
-                      Prescribed by Dr. {prescription.doctorId || 'Doctor'} on {new Date(prescription.issuedDate).toLocaleDateString()}
+                      Prescribed by {prescription.doctorSignature || prescription.doctorName || (prescription.doctorId ? `Doctor (${prescription.doctorId.substring(0, 6)})` : 'Doctor')} on {new Date(prescription.prescriptionDate || prescription.createdAt || Date.now()).toLocaleDateString()}
                     </div>
                   </div>
                   <button onClick={() => navigate(`/prescription/${prescription.id}/print`)} style={{ background: 'none', border: '1.5px solid #cbd5e1', padding: '8px 16px', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: '#475569', fontWeight: 600, fontSize: '0.85rem' }}>
@@ -85,8 +85,8 @@ const PatientPrescriptions = () => {
                           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                             <div style={{ background: '#e0e7ff', padding: 8, borderRadius: 8, color: '#4f46e5' }}><Pill size={18} /></div>
                             <div>
-                              <div style={{ fontWeight: 700, color: '#1e293b' }}>{med.medicineName}</div>
-                              <div style={{ fontSize: '0.85rem', color: '#64748b' }}>{med.strength || med.dosage}</div>
+                              <div style={{ fontWeight: 700, color: '#1e293b' }}>{med.brandName || med.genericName || med.medicineName || med.name || 'Medicine'}</div>
+                              <div style={{ fontSize: '0.85rem', color: '#64748b' }}>{med.dosage || med.strength || '-'} {med.foodTiming ? `(${med.foodTiming})` : ''}</div>
                             </div>
                           </div>
                           <div style={{ display: 'flex', gap: 24, textAlign: 'right' }}>
@@ -97,12 +97,12 @@ const PatientPrescriptions = () => {
                                   med.morning ? 'Morning' : null,
                                   med.afternoon ? 'Afternoon' : null,
                                   med.night ? 'Night' : null
-                                ].filter(Boolean).join(' - ') || med.timing}
+                                ].filter(Boolean).join(' - ') || med.timing || 'As directed'}
                               </div>
                             </div>
                             <div>
                               <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>Duration</div>
-                              <div style={{ fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>{med.duration}</div>
+                              <div style={{ fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>{med.durationDays ? `${med.durationDays} days` : (med.duration || '-')}</div>
                             </div>
                           </div>
                         </div>

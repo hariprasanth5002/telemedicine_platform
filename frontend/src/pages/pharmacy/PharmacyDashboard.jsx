@@ -116,7 +116,9 @@ const PharmacyDashboard = () => {
               pendingPrescriptions.map(p => (
                 <div key={p.id} style={{ background: '#fff', borderRadius: 16, padding: '20px 24px', boxShadow: '0 2px 10px rgba(0,0,0,0.04)', border: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <h3 style={{ margin: '0 0 6px', color: '#0f172a', fontSize: '1.1rem' }}>Prescription for Patient: {p.patientId}</h3>
+                    <h3 style={{ margin: '0 0 6px', color: '#0f172a', fontSize: '1.1rem' }}>
+                      Prescription for Patient: {p.patientName ? `${p.patientName} (${p.displayPatientId || p.patientId})` : (p.displayPatientId || p.patientId)}
+                    </h3>
                     <div style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: 10 }}>Issued on: {new Date(p.prescriptionDate || p.createdAt).toLocaleDateString()}</div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       {p.medicines && p.medicines.map((m, idx) => (
@@ -195,7 +197,9 @@ const PharmacyDashboard = () => {
                 <div key={inv.id} style={{ background: '#fff', borderRadius: 14, padding: '16px 20px', border: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontWeight: 700, color: '#0f172a' }}>Invoice #{inv.id?.substring(0, 8)}</div>
-                    <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: 2 }}>Issued: {new Date(inv.issuedDate).toLocaleDateString()} | Patient: {inv.patientId}</div>
+                    <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: 2 }}>
+                      Issued: {new Date(inv.issuedDate).toLocaleDateString()} | Patient: {inv.patientName ? `${inv.patientName} (${inv.displayPatientId || inv.patientId})` : (inv.displayPatientId || inv.patientId)}
+                    </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#16a34a' }}>₹{inv.grandTotal?.toFixed(2)}</div>

@@ -1,0 +1,79 @@
+{
+    "disease": "Heart Disease",
+    "algorithm": "XGBoost",
+    "raw_feature_order": [
+        "age",
+        "sex",
+        "cp",
+        "trestbps",
+        "chol",
+        "fbs",
+        "restecg",
+        "thalch",
+        "exang",
+        "oldpeak",
+        "slope",
+        "ca",
+        "thal"
+    ],
+    "numerical_features": [
+        "age",
+        "trestbps",
+        "chol",
+        "thalch",
+        "oldpeak",
+        "ca"
+    ],
+    "categorical_features": [
+        "sex",
+        "cp",
+        "fbs",
+        "restecg",
+        "exang",
+        "slope",
+        "thal"
+    ],
+    "processed_feature_order": [
+        "numeric__age",
+        "numeric__trestbps",
+        "numeric__chol",
+        "numeric__thalch",
+        "numeric__oldpeak",
+        "numeric__ca",
+        "categorical__sex_Female",
+        "categorical__sex_Male",
+        "categorical__cp_asymptomatic",
+        "categorical__cp_atypical angina",
+        "categorical__cp_non-anginal",
+        "categorical__cp_typical angina",
+        "categorical__fbs_False",
+        "categorical__fbs_True",
+        "categorical__restecg_lv hypertrophy",
+        "categorical__restecg_normal",
+        "categorical__restecg_st-t abnormality",
+        "categorical__exang_False",
+        "categorical__exang_True",
+        "categorical__slope_downsloping",
+        "categorical__slope_flat",
+        "categorical__slope_upsloping",
+        "categorical__thal_fixed defect",
+        "categorical__thal_normal",
+        "categorical__thal_reversable defect"
+    ],
+    "preprocessing": {
+        "numerical_imputation": "median",
+        "categorical_imputation": "most_frequent",
+        "categorical_encoding": "OneHotEncoder(handle_unknown='ignore')",
+        "scaling": "none",
+        "reason_for_no_scaling": "XGBoost is a tree-based algorithm and does not require feature standardization."
+    },
+    "target": {
+        "name": "target",
+        "mapping": {
+            "0": "No Heart Disease",
+            "1": "Heart Disease"
+        },
+        "source_column": "num",
+        "conversion": "0 -> 0; values > 0 -> 1"
+    }
+}

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute';
 
@@ -21,6 +21,7 @@ import PatientInvoices from '../pages/patient/PatientInvoices';
 import PatientPharmacy from '../pages/patient/PatientPharmacy';
 import NotificationsPage from '../pages/patient/NotificationsPage';
 import PatientAppointments from '../pages/patient/PatientAppointments';
+import PatientAiAssistant from '../pages/patient/PatientAiAssistant';
 
 import DoctorDashboard from '../pages/doctor/DoctorDashboard';
 import PatientWorkspace from '../pages/doctor/PatientWorkspace';
@@ -30,6 +31,8 @@ import DoctorAppointmentRequests from '../pages/doctor/DoctorAppointmentRequests
 import DoctorSchedule from '../pages/doctor/DoctorSchedule';
 
 import HealthWorkerDashboard from '../pages/healthworker/HealthWorkerDashboard';
+import HWVisitRequests from '../pages/healthworker/HWVisitRequests';
+import HWDailyPlanner from '../pages/healthworker/HWDailyPlanner';
 import HealthWorkerVisitRequests from '../pages/healthworker/HealthWorkerVisitRequests';
 import HealthWorkerDailyPlanner from '../pages/healthworker/HealthWorkerDailyPlanner';
 import PharmacyDashboard from '../pages/pharmacy/PharmacyDashboard';
@@ -38,6 +41,7 @@ import AdminDashboard from '../pages/admin/AdminDashboard';
 import ProfileSettings from '../pages/profile/ProfileSettings';
 import ComingSoon from '../pages/ComingSoon';
 import PrintablePrescription from '../pages/shared/PrintablePrescription';
+import VideoRoom from '../pages/shared/VideoRoom';
 
 const P = ({ role, children }) => (
   <ProtectedRoute allowedRole={role}>{children}</ProtectedRoute>
@@ -63,7 +67,7 @@ const AppRouter = () => (
     <Route path="/patient/invoices"       element={<P role="PATIENT"><PatientInvoices /></P>} />
     <Route path="/patient/doctors"        element={<P role="PATIENT"><PatientDoctorDiscovery /></P>} />
     <Route path="/patient/health-worker"  element={<P role="PATIENT"><PatientHealthWorker /></P>} />
-    <Route path="/patient/ai-assistant"   element={<P role="PATIENT"><ComingSoon /></P>} />
+    <Route path="/patient/ai-assistant"   element={<P role="PATIENT"><PatientAiAssistant /></P>} />
     <Route path="/patient/pharmacy"       element={<P role="PATIENT"><PatientPharmacy /></P>} />
     <Route path="/patient/emergency"      element={<P role="PATIENT"><ComingSoon /></P>} />
     <Route path="/patient/centers"        element={<P role="PATIENT"><ComingSoon /></P>} />
@@ -82,8 +86,9 @@ const AppRouter = () => (
 
     {/* ── Health Worker ── */}
     <Route path="/health-worker/dashboard"      element={<P role="HEALTH_WORKER"><HealthWorkerDashboard /></P>} />
-    <Route path="/health-worker/visit-requests" element={<P role="HEALTH_WORKER"><HealthWorkerVisitRequests /></P>} />
-    <Route path="/health-worker/daily-planner"  element={<P role="HEALTH_WORKER"><HealthWorkerDailyPlanner /></P>} />
+    <Route path="/health-worker/visit-requests" element={<P role="HEALTH_WORKER"><HWVisitRequests /></P>} />
+    <Route path="/health-worker/daily-planner"  element={<P role="HEALTH_WORKER"><HWDailyPlanner /></P>} />
+    <Route path="/health-worker/patient/:id"    element={<P role="HEALTH_WORKER"><PatientWorkspace /></P>} />
     <Route path="/health-worker/profile"        element={<P role="HEALTH_WORKER"><ProfileSettings /></P>} />
 
     {/* ── Pharmacy ── */}
@@ -96,6 +101,7 @@ const AppRouter = () => (
 
     {/* ── Shared ── */}
     <Route path="/prescription/:id/print" element={<PrintablePrescription />} />
+    <Route path="/video/:roomName"        element={<ProtectedRoute><VideoRoom /></ProtectedRoute>} />
 
     {/* ── Fallback ── */}
     <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,0 +1,72 @@
+{
+    "target": {
+        "name": "Outcome",
+        "classes": {
+            "0": "No Diabetes",
+            "1": "Diabetes"
+        }
+    },
+    "features": {
+        "Pregnancies": {
+            "dtype": "int64",
+            "preprocessing": "Median imputation and standard scaling"
+        },
+        "Glucose": {
+            "dtype": "int64",
+            "preprocessing": "Zero treated as missing, median imputation, standard scaling"
+        },
+        "BloodPressure": {
+            "dtype": "float64",
+            "preprocessing": "Zero treated as missing, median imputation, standard scaling"
+        },
+        "SkinThickness": {
+            "dtype": "int64",
+            "preprocessing": "Zero treated as missing, median imputation, standard scaling"
+        },
+        "Insulin": {
+            "dtype": "float64",
+            "preprocessing": "Zero treated as missing, median imputation, standard scaling"
+        },
+        "BMI": {
+            "dtype": "float64",
+            "preprocessing": "Zero treated as missing, median imputation, standard scaling"
+        },
+        "DiabetesPedigreeFunction": {
+            "dtype": "float64",
+            "preprocessing": "Median imputation and standard scaling"
+        },
+        "Age": {
+            "dtype": "int64",
+            "preprocessing": "Median imputation and standard scaling"
+        }
+    },
+    "processed_feature_names": [
+        "numeric__Pregnancies",
+        "numeric__Glucose",
+        "numeric__BloodPressure",
+        "numeric__SkinThickness",
+        "numeric__Insulin",
+        "numeric__BMI",
+        "numeric__DiabetesPedigreeFunction",
+        "numeric__Age"
+    ],
+    "model_input_order": [
+        "Pregnancies",
+        "Glucose",
+        "BloodPressure",
+        "SkinThickness",
+        "Insulin",
+        "BMI",
+        "DiabetesPedigreeFunction",
+        "Age"
+    ],
+    "zero_as_missing_columns": [
+        "Glucose",
+        "BloodPressure",
+        "SkinThickness",
+        "Insulin",
+        "BMI"
+    ],
+    "scaling": "StandardScaler inside preprocessing pipeline",
+    "imputation": "Median imputation inside preprocessing pipeline"
+}

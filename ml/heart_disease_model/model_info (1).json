@@ -1,0 +1,25 @@
+{
+    "disease": "Heart Disease",
+    "algorithm": "XGBoost",
+    "model_version": "1.0.0",
+    "random_state": 42,
+    "dataset": "UCI Heart Disease Dataset",
+    "training_samples": 736,
+    "test_samples": 184,
+    "raw_feature_count": 13,
+    "processed_feature_count": 25,
+    "best_cv_f1_score": 0.8436636074656894,
+    "best_parameters": {
+        "model__subsample": 1.0,
+        "model__reg_lambda": 0.5,
+        "model__reg_alpha": 0.1,
+        "model__n_estimators": 150,
+        "model__min_child_weight": 2,
+        "model__max_depth": 2,
+        "model__learning_rate": 0.1,
+        "model__gamma": 0,
+        "model__colsample_bytree": 1.0
+    },
+    "created_at_utc": "2026-08-10T03:30:42.335804+00:00",
+    "medical_disclaimer": "Predictions are for academic/software purposes and are not a medical diagnosis."
+}

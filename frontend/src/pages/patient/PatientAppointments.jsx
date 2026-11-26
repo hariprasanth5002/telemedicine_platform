@@ -200,6 +200,13 @@ const AppointmentCard = ({ appt, expanded, onToggle, onRespond, onCancel, idx })
         </div>
       </div>
 
+      {['CONFIRMED', 'ONGOING'].includes(appt.status) && appt.scheduledDate && (
+          <div style={{ background: '#f0fdf4', padding: '10px 20px', borderTop: '1px solid #bbf7d0', borderBottom: '1px solid #bbf7d0', display: 'flex', alignItems: 'center', gap: 8, color: '#166534', fontSize: '0.9rem', fontWeight: 600 }}>
+            <Calendar size={16} />
+            Scheduled For: {fmtDate(appt.scheduledDate)} {appt.scheduledTime && `at ${appt.scheduledTime}`}
+          </div>
+      )}
+
       <AnimatePresence>
         {expanded && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
@@ -211,9 +218,21 @@ const AppointmentCard = ({ appt, expanded, onToggle, onRespond, onCancel, idx })
                 {appt.cancellationReason && <InfoChip label="Cancellation Reason" value={appt.cancellationReason} />}
                 <InfoChip label="Requested On" value={fmtTs(appt.createdAt)} />
               </div>
-              {(needsResponse || canCancel || canCancelRequested) && (
+              {(needsResponse || canCancel || canCancelRequested || (['CONFIRMED', 'ONGOING'].includes(appt.status) && appt.consultationType === 'VIDEO_CONSULTATION')) && (
                 <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
                   {needsResponse && <Btn label="Respond to Schedule" onClick={() => onRespond(appt)} />}
+                  {['CONFIRMED', 'ONGOING'].includes(appt.status) && appt.consultationType === 'VIDEO_CONSULTATION' && (
+                    <button 
+                      onClick={() => window.location.href = `/video/${appt.id}`}
+                      style={{ 
+                        padding: '10px 18px', borderRadius: 8, background: '#16a34a', color: '#fff', 
+                        fontWeight: 600, fontSize: '0.82rem', border: 'none', cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', gap: 6 
+                      }}
+                    >
+                      <Video size={14} /> Join Video Call
+                    </button>
+                  )}
                   {(canCancel || canCancelRequested) && <Btn label="Cancel Appointment" onClick={() => onCancel(appt)} outline danger />}
                 </div>
               )}

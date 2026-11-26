@@ -37,7 +37,7 @@ public class HealthRecordController {
     private AuditLogService auditLogService;
 
     @PostMapping
-    @PreAuthorize("hasRole('PATIENT') or (hasRole('DOCTOR') and @appointmentSecurity.canModifyPatientRecord(principal.id, #record.patientId))")
+    @PreAuthorize("hasRole('PATIENT') or hasRole('HEALTH_WORKER') or (hasRole('DOCTOR') and @appointmentSecurity.canModifyPatientRecord(principal.id, #record.patientId))")
     public ResponseEntity<ApiResponse<HealthRecord>> createRecord(
             @RequestBody HealthRecord record,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
@@ -47,7 +47,7 @@ public class HealthRecordController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('PATIENT') or (hasRole('DOCTOR') and @appointmentSecurity.canModifyHealthRecord(principal.id, #id))")
+    @PreAuthorize("hasRole('PATIENT') or hasRole('HEALTH_WORKER') or (hasRole('DOCTOR') and @appointmentSecurity.canModifyHealthRecord(principal.id, #id))")
     public ResponseEntity<ApiResponse<HealthRecord>> updateRecord(
             @PathVariable String id,
             @RequestBody HealthRecord record,
@@ -57,7 +57,7 @@ public class HealthRecordController {
     }
 
     @GetMapping("/patient/{patientId}")
-    @PreAuthorize("hasRole('PATIENT') or (hasRole('DOCTOR') and @appointmentSecurity.canViewPatient(principal.id, #patientId))")
+    @PreAuthorize("hasRole('PATIENT') or hasRole('DOCTOR') or hasRole('HEALTH_WORKER') or hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<HealthRecord>>> getPatientRecords(@PathVariable String patientId) {
         return ResponseEntity.ok(healthRecordService.getPatientRecords(patientId));
     }

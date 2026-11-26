@@ -17,6 +17,7 @@ public class ConsultationDto {
     private Integer pulse;
     private Double oxygenSaturation;
     private Double temperature;
+    private Double sugar;           // Blood glucose mg/dL
 
     private List<String> chiefComplaints;
     private List<String> symptoms;

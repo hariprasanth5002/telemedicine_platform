@@ -1,6 +1,7 @@
 package com.telemedicine.appointment;
 
 import com.telemedicine.common.dto.ApiResponse;
+import com.telemedicine.common.dto.WorkspaceStateDto;
 import com.telemedicine.common.entity.Appointment;
 import com.telemedicine.security.UserDetailsImpl;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,6 +84,15 @@ public class AppointmentController {
             @RequestParam(required = false) String status,
             @AuthenticationPrincipal UserDetailsImpl user) {
         return ResponseEntity.ok(appointmentService.getDoctorAppointments(user.getId(), status));
+    }
+
+    /** Doctor/Health Worker: get the workspace state for a given patient */
+    @GetMapping("/workspace-state/{patientId}")
+    @PreAuthorize("hasRole('DOCTOR') or hasRole('HEALTH_WORKER') or hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<WorkspaceStateDto>> getWorkspaceState(
+            @PathVariable String patientId,
+            @AuthenticationPrincipal UserDetailsImpl user) {
+        return ResponseEntity.ok(appointmentService.getWorkspaceState(user.getId(), patientId));
     }
 
     /** Doctor: schedule an appointment (assign date + time) */
@@ -213,5 +223,16 @@ public class AppointmentController {
             return ResponseEntity.ok(appointmentService.startAppointment(id, user.getId()));
         }
         throw new RuntimeException("Use the dedicated endpoints for status transition: " + status);
+    }
+
+    /** Get the secure video room name */
+    @GetMapping("/{id}/video-room")
+    @PreAuthorize("hasRole('PATIENT') or hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<String>> getVideoRoom(
+            @PathVariable String id,
+            @AuthenticationPrincipal UserDetailsImpl user) {
+        boolean isDoctor = user.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_DOCTOR"));
+        return ResponseEntity.ok(appointmentService.getVideoRoomName(id, user.getId(), isDoctor));
     }
 }

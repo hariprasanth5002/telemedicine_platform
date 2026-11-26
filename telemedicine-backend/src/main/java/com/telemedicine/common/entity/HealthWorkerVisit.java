@@ -66,9 +66,25 @@ public class HealthWorkerVisit {
     private List<String> uploadedReportUrls;
 
     // ── Location ──────────────────────────────────────────────────────────────
+    /** Legacy plain-text address (kept for backward compat with existing records) */
     private String patientAddress;
+    /** Legacy coordinates (kept for backward compat with existing records) */
     private Double latitude;
     private Double longitude;
+
+    /**
+     * Rich location snapshot captured at visit-request time.
+     * Auto-populated from the patient's homeLocation, or provided explicitly
+     * when the patient overrides for this specific visit.
+     * Storing a snapshot means profile changes don't affect past records.
+     */
+    private LocationInfo visitLocation;
+
+    /**
+     * true  → patient supplied a one-off address for this visit only.
+     * false → address was auto-copied from patient's saved homeLocation.
+     */
+    private Boolean isCustomLocation;
 
     // ── Health Worker scheduling fields ───────────────────────────────────────
     /** Date the health worker scheduled the visit */

@@ -1,1 +1,35 @@
-*.exe 
+# OS & Executables
+*.exe
+Thumbs.db
+.DS_Store
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Java / Spring Boot Backend
+telemedicine-backend/target/
+telemedicine-backend/*.log
+telemedicine-backend/build_errors.log
+telemedicine-backend/build_errors.txt
+telemedicine-backend/.env
+
+# Python / ML Service
+
+ml_service/.env
+*.pyc
+venv/
+.venv/
+
+# Environment files general
+*.env
+!.env.example
+!ml_service/.env.example
+!telemedicine-backend/.env.example
+
+# IDE
+.idea/
+.vscode/
+*.iml

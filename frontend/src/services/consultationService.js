@@ -53,7 +53,8 @@ export const getMyConsultations = async () => {
 // Doctor: create consultation for a specific patient
 export const createConsultation = async (patientId, data) => {
   const res = await api.post(`/consultations/patient/${patientId}`, data);
-  return res.data;
+  // Return the inner data object so callers can do newConsultation.id directly
+  return res.data?.data || res.data;
 };
 
 // Doctor: update an existing consultation

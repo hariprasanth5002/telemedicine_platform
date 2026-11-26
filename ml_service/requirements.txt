@@ -1,0 +1,11 @@
+# Pinned to match the exact sklearn version used during model training (1.6.1)
+# DO NOT upgrade scikit-learn without retraining or re-exporting the models.
+
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+joblib==1.4.2
+scikit-learn==1.6.1
+xgboost==2.1.3
+numpy==1.26.4
+pandas==2.2.3
+python-dotenv==1.0.1

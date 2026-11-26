@@ -28,6 +28,15 @@ public class ConsultationController {
         return ResponseEntity.ok(consultationService.createConsultation(userDetails.getId(), patientId, dto));
     }
 
+    /** Doctor fetches a single consultation by ID (for wizard pre-population) */
+    @GetMapping("/{consultationId}")
+    @PreAuthorize("hasRole('DOCTOR') or hasRole('PATIENT') or hasRole('HEALTH_WORKER')")
+    public ResponseEntity<ApiResponse<Consultation>> getConsultationById(
+            @PathVariable String consultationId,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        return ResponseEntity.ok(consultationService.getConsultationById(consultationId, userDetails.getId(), userDetails.getRole()));
+    }
+
     /** Doctor updates an existing consultation */
     @PutMapping("/{consultationId}")
     @PreAuthorize("hasRole('DOCTOR') and @appointmentSecurity.canModifyConsultation(principal.id, #consultationId)")

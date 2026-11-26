@@ -20,7 +20,7 @@ public class PrescriptionController {
     private PrescriptionService prescriptionService;
 
     @PostMapping
-    @PreAuthorize("hasRole('DOCTOR') and @appointmentSecurity.canModifyPatientRecord(principal.id, #prescription.patientId)")
+    @PreAuthorize("hasRole('DOCTOR')")
     public ResponseEntity<ApiResponse<Prescription>> createPrescription(
             @RequestBody Prescription prescription,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
@@ -32,8 +32,14 @@ public class PrescriptionController {
         return ResponseEntity.ok(prescriptionService.createPrescription(prescription));
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('PATIENT') or hasRole('DOCTOR') or hasRole('HEALTH_WORKER') or hasRole('PHARMACY') or hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Prescription>> getPrescriptionById(@PathVariable String id) {
+        return ResponseEntity.ok(prescriptionService.getPrescriptionById(id));
+    }
+
     @GetMapping("/patient/{patientId}")
-    @PreAuthorize("hasRole('PATIENT') or (hasRole('DOCTOR') and @appointmentSecurity.canViewPatient(principal.id, #patientId))")
+    @PreAuthorize("hasRole('PATIENT') or hasRole('DOCTOR') or hasRole('HEALTH_WORKER') or hasRole('PHARMACY') or hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<Prescription>>> getPatientPrescriptions(@PathVariable String patientId) {
         return ResponseEntity.ok(prescriptionService.getPatientPrescriptions(patientId));
     }
@@ -41,5 +47,24 @@ public class PrescriptionController {
     @GetMapping("/consultation/{consultationId}")
     public ResponseEntity<ApiResponse<List<Prescription>>> getConsultationPrescriptions(@PathVariable String consultationId) {
         return ResponseEntity.ok(prescriptionService.getConsultationPrescriptions(consultationId));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('DOCTOR') and @appointmentSecurity.canModifyPrescription(principal.id, #id)")
+    public ResponseEntity<ApiResponse<Prescription>> updatePrescription(
+            @PathVariable String id,
+            @RequestBody Prescription prescription,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        if (userDetails == null) return ResponseEntity.status(401).build();
+        return ResponseEntity.ok(prescriptionService.updatePrescription(id, prescription, userDetails.getId()));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('DOCTOR') and @appointmentSecurity.canModifyPrescription(principal.id, #id)")
+    public ResponseEntity<ApiResponse<Void>> deletePrescription(
+            @PathVariable String id,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        if (userDetails == null) return ResponseEntity.status(401).build();
+        return ResponseEntity.ok(prescriptionService.deletePrescription(id));
     }
 }

@@ -1,12 +1,18 @@
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import AppRouter from './router/AppRouter';
+import OfflineProvider from './components/common/OfflineProvider';
+import { ConnectivityProvider } from './context/ConnectivityContext';
 
 function App() {
   return (
-    <BrowserRouter>
-      <AppRouter />
-    </BrowserRouter>
+    <OfflineProvider>
+      <ConnectivityProvider>
+        <BrowserRouter>
+          <AppRouter />
+        </BrowserRouter>
+      </ConnectivityProvider>
+    </OfflineProvider>
   );
 }
 

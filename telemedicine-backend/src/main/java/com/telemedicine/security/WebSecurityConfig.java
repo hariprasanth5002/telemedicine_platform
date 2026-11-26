@@ -60,6 +60,7 @@ public class WebSecurityConfig {
                 auth
                     // ── Public endpoints (no auth required) ──────────────────────
                     .requestMatchers("/api/v1/auth/**").permitAll()
+                    .requestMatchers("/api/v1/sync/health").permitAll()
                     .requestMatchers("/uploads/**").permitAll()
 
                     // ── Cross-role discovery endpoints (any authenticated user) ──
@@ -75,8 +76,7 @@ public class WebSecurityConfig {
                         "/api/v1/dashboard/patient",
                         "/api/v1/consultations/my",
                         "/api/v1/invoices/patient/**",
-                        "/api/v1/medicine-tracker/**",
-                        "/api/v1/prescriptions/patient/**"
+                        "/api/v1/medicine-tracker/**"
                     ).hasRole("PATIENT")
 
                     // ── Doctor-only endpoints ─────────────────────────────────────
@@ -96,6 +96,29 @@ public class WebSecurityConfig {
                     // Patient can view their own HW visits
                     .requestMatchers("/api/v1/health-worker/visits/**").authenticated()
 
+                    // ── Health Worker Request / Visit Scheduling endpoints ────────
+                    // Patient creates requests and views/responds to their own
+                    .requestMatchers(
+                        "/api/v1/health-worker-requests/my",
+                        "/api/v1/health-worker-requests/*/respond",
+                        "/api/v1/health-worker-requests/*/patient-cancel"
+                    ).hasRole("PATIENT")
+                    // HW-only management endpoints
+                    .requestMatchers(
+                        "/api/v1/health-worker-requests/hw/**",
+                        "/api/v1/health-worker-requests/*/schedule",
+                        "/api/v1/health-worker-requests/*/reschedule",
+                        "/api/v1/health-worker-requests/*/en-route",
+                        "/api/v1/health-worker-requests/*/arrived",
+                        "/api/v1/health-worker-requests/*/start",
+                        "/api/v1/health-worker-requests/*/complete",
+                        "/api/v1/health-worker-requests/*/hw-cancel",
+                        "/api/v1/health-worker-requests/*/not-available",
+                        "/api/v1/health-worker-requests/pending"
+                    ).hasAnyRole("HEALTH_WORKER", "ADMIN")
+                    // Shared — single request lookup
+                    .requestMatchers("/api/v1/health-worker-requests/**").authenticated()
+
                     // ── Pharmacy endpoints ────────────────────────────────────────
                     .requestMatchers(
                         "/api/v1/pharmacy/inventory",
@@ -113,6 +136,9 @@ public class WebSecurityConfig {
                     .requestMatchers(
                         "/api/v1/consultations/**",
                         "/api/v1/appointments/**",
+                        "/api/v1/video/**",
+                        "/api/v1/ai/**",
+                        "/api/ai/**",
                         "/api/v1/hw-visits/**",
                         "/api/v1/investigations/**",
                         "/api/v1/prescriptions/**",

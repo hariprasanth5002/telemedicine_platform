@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { styled } from '@mui/system';
 import { theme } from '../../theme/constants';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, Lock, Briefcase, Camera, ShieldCheck, CheckCircle2, AlertCircle } from 'lucide-react';
+import { User, Lock, Briefcase, Camera, ShieldCheck, CheckCircle2, AlertCircle, MapPin } from 'lucide-react';
 import api from '../../services/api';
 import DashboardLayout from '../../components/layout/DashboardLayout';
+import LocationPicker from '../../components/location/LocationPicker';
+import { saveHomeLocation } from '../../services/locationService';
 
 const Container = styled('div')({
   maxWidth: '900px',
@@ -188,6 +190,10 @@ const ProfileSettings = () => {
   const [personalForm, setPersonalForm] = useState({ fullName: '', mobile: '' });
   const [profForm, setProfForm] = useState({});
   const [pwdForm, setPwdForm] = useState({ oldPassword: '', newPassword: '', confirm: '' });
+
+  // Home Location state (Patient only)
+  const [homeLocation, setHomeLocation] = useState(null);
+  const [savingLocation, setSavingLocation] = useState(false);
   
   const [alert, setAlert] = useState(null);
 
@@ -202,7 +208,12 @@ const ProfileSettings = () => {
         const u = res.data.data;
         setUser(u);
         setPersonalForm({ fullName: u.fullName || '', mobile: u.mobile || '' });
-        setProfForm(u.roleSpecificDetails || {});
+        const details = u.roleSpecificDetails || {};
+        setProfForm(details);
+        // Pre-load home location for PATIENT
+        if (u.role === 'PATIENT' && details.homeLocation) {
+          setHomeLocation(details.homeLocation);
+        }
       }
     } catch (err) {
       console.error(err);
@@ -266,6 +277,27 @@ const ProfileSettings = () => {
     }
   };
 
+  const handleSaveHomeLocation = async () => {
+    if (!homeLocation || (!homeLocation.fullAddress && !homeLocation.latitude)) {
+      return showMessage('error', 'Please provide a valid location before saving.');
+    }
+    setSavingLocation(true);
+    try {
+      const res = await saveHomeLocation(homeLocation, user?.roleSpecificDetails || {});
+      if (res.success) {
+        showMessage('success', 'Home location saved successfully!');
+        setUser(res.data);
+        setProfForm(res.data?.roleSpecificDetails || {});
+      } else {
+        showMessage('error', res.message || 'Failed to save location.');
+      }
+    } catch {
+      showMessage('error', 'Failed to save home location.');
+    } finally {
+      setSavingLocation(false);
+    }
+  };
+
   if (loading) return <DashboardLayout><Container>Loading...</Container></DashboardLayout>;
 
   return (
@@ -295,6 +327,12 @@ const ProfileSettings = () => {
           {user?.role !== 'PATIENT' && user?.role !== 'ADMIN' && (
             <Tab active={activeTab === 'professional'} onClick={() => setActiveTab('professional')}>
               <Briefcase size={18} /> Professional Details
+            </Tab>
+          )}
+          {/* Home Location tab — only for patients */}
+          {user?.role === 'PATIENT' && (
+            <Tab active={activeTab === 'location'} onClick={() => setActiveTab('location')}>
+              <MapPin size={18} /> Home Location
             </Tab>
           )}
           <Tab active={activeTab === 'security'} onClick={() => setActiveTab('security')}>
@@ -416,6 +454,33 @@ const ProfileSettings = () => {
                   <Button variant="primary" type="submit">Update Professional Details</Button>
                 </div>
               </form>
+            </FormCard>
+          )}
+
+          {/* Home Location tab content */}
+          {activeTab === 'location' && user?.role === 'PATIENT' && (
+            <FormCard
+              key="location"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+            >
+              <div style={{ marginBottom: 20 }}>
+                <h3 style={{ margin: '0 0 6px', color: '#1a1a2e', fontSize: '1.1rem', fontWeight: 700 }}>
+                  Your Home Address
+                </h3>
+                <p style={{ margin: 0, color: '#64748b', fontSize: '0.875rem', lineHeight: 1.5 }}>
+                  This address will be automatically pre-filled when you request a Doctor Home Visit
+                  or Health Worker Visit. You can still change the address for individual visits.
+                </p>
+              </div>
+              <LocationPicker
+                label="Home Location"
+                value={homeLocation}
+                onChange={setHomeLocation}
+                onSave={handleSaveHomeLocation}
+                saving={savingLocation}
+              />
             </FormCard>
           )}
 

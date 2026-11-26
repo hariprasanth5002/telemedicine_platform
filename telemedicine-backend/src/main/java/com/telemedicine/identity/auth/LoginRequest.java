@@ -5,9 +5,10 @@ import lombok.Data;
 
 @Data
 public class LoginRequest {
-    @NotBlank(message = "Email or Mobile is required")
+    @NotBlank(message = "Identifier (Email, Mobile, or Patient ID) is required")
     private String identifier;
     
-    @NotBlank(message = "Password is required")
+    // Password is required for Email/Mobile login, but optional for Patient ID login
     private String password;
 }
+

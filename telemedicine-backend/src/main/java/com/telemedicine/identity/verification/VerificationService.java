@@ -68,6 +68,14 @@ public class VerificationService {
             return result
                     .status("REJECTED")
                     .overallScore(0)
+                    .ocrScore(0.0)
+                    .sealDetected(false)
+                    .signatureDetected(false)
+                    .logoDetected(false)
+                    .documentQualityScore(0.0)
+                    .fieldMatchResults(new HashMap<>())
+                    .missingFields(new ArrayList<>())
+                    .mismatchedFields(new ArrayList<>())
                     .reviewRemarks("No document uploaded.")
                     .build();
         }
@@ -77,6 +85,14 @@ public class VerificationService {
             return result
                     .status("REJECTED")
                     .overallScore(0)
+                    .ocrScore(0.0)
+                    .sealDetected(false)
+                    .signatureDetected(false)
+                    .logoDetected(false)
+                    .documentQualityScore(0.0)
+                    .fieldMatchResults(new HashMap<>())
+                    .missingFields(new ArrayList<>())
+                    .mismatchedFields(new ArrayList<>())
                     .reviewRemarks("Only PDF documents are accepted.")
                     .build();
         }
@@ -194,12 +210,18 @@ public class VerificationService {
 
         } catch (Exception e) {
             System.err.println("[VerificationService] Pipeline error: " + e.getMessage());
-            e.printStackTrace();
             return result
-                    .status("REVIEW_REQUIRED")
-                    .overallScore(40.0)
-                    .reviewRemarks("Verification pipeline encountered an error: " + e.getMessage()
-                            + ". Flagged for manual review.")
+                    .status("REJECTED")
+                    .overallScore(0.0)
+                    .ocrScore(0.0)
+                    .sealDetected(false)
+                    .signatureDetected(false)
+                    .logoDetected(false)
+                    .documentQualityScore(0.0)
+                    .fieldMatchResults(new HashMap<>())
+                    .missingFields(new ArrayList<>())
+                    .mismatchedFields(new ArrayList<>())
+                    .reviewRemarks("Document verification could not be completed. The document may be unreadable or corrupted.")
                     .build();
         } finally {
             deleteQuietly(tempPdf);

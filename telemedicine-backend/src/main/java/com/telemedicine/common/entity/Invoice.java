@@ -32,6 +32,10 @@ public class Invoice {
     private String status; // UNPAID, PAID
     private String paymentMethod; // CASH, CARD, ONLINE
 
+    // Resolved display fields
+    private String patientName;
+    private String displayPatientId;
+
     @CreatedDate
     private LocalDateTime issuedDate;
 

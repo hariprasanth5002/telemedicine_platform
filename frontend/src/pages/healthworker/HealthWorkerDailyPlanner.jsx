@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Calendar, Clock, MapPin, CheckCircle, Navigation, Play, AlertCircle, 
@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout';
-import { getHwDayPlan, updateHwVisitStatus } from '../../services/visitService';
+import { getHwDaySchedule, markEnRoute, markArrived, startVisit, completeVisit, markPatientNotAvailable } from '../../services/healthWorkerService';
 
 const HealthWorkerDailyPlanner = () => {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
@@ -23,7 +23,7 @@ const HealthWorkerDailyPlanner = () => {
   const fetchDayPlan = async () => {
     try {
       setLoading(true);
-      const res = await getHwDayPlan(selectedDate);
+      const res = await getHwDaySchedule(selectedDate);
       setVisits(res.data || []);
     } catch (e) {
       console.error('Failed to fetch day plan:', e);
@@ -41,7 +41,12 @@ const HealthWorkerDailyPlanner = () => {
   const handleStatusChange = async (visitId, newStatus) => {
     try {
       setUpdatingId(visitId);
-      await updateHwVisitStatus(visitId, newStatus);
+      // Call dedicated endpoints instead of a generic status update
+      if (newStatus === 'EN_ROUTE')            await markEnRoute(visitId);
+      else if (newStatus === 'ARRIVED')        await markArrived(visitId);
+      else if (newStatus === 'IN_PROGRESS')    await startVisit(visitId);
+      else if (newStatus === 'COMPLETED')      await completeVisit(visitId, '');
+      else if (newStatus === 'PATIENT_NOT_AVAILABLE') await markPatientNotAvailable(visitId);
       fetchDayPlan();
     } catch (e) {
       alert(e.response?.data?.message || 'Failed to update visit status.');
@@ -164,9 +169,22 @@ const HealthWorkerDailyPlanner = () => {
                 <div style={{ flex: 1, minWidth: 260 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                     <div>
-                      <h3 style={{ margin: '0 0 4px', fontSize: '1.15rem', color: '#0f172a', fontWeight: 800 }}>
-                        {visit.visitType?.replace(/_/g, ' ')}
-                      </h3>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a', fontWeight: 800 }}>
+                          {visit.visitType?.replace(/_/g, ' ')}
+                        </h3>
+                        <span style={{
+                          background: '#e0f2fe',
+                          color: '#0284c7',
+                          border: '1px solid #bae6fd',
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          fontSize: '0.78rem',
+                          fontWeight: 700
+                        }}>
+                          Patient ID: {visit.patientId ? (visit.patientId.startsWith('PAT-') ? visit.patientId : `PAT-${visit.patientId.substring(0, Math.min(8, visit.patientId.length())).toUpperCase()}`) : 'N/A'}
+                        </span>
+                      </div>
                       <p style={{ margin: 0, fontSize: '0.9rem', color: '#64748b' }}>
                         Reason: {visit.reasonForVisit}
                       </p>

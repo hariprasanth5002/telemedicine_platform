@@ -33,7 +33,7 @@ public class DoctorController {
     }
 
     @GetMapping("/patients/{id}")
-    @PreAuthorize("hasRole('DOCTOR')")
+    @PreAuthorize("hasRole('DOCTOR') or hasRole('HEALTH_WORKER') or hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<User>> getPatientOverview(@PathVariable String id) {
         return ResponseEntity.ok(doctorService.getPatientOverview(id));
     }

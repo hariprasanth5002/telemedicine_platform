@@ -9,6 +9,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -84,7 +85,35 @@ public class Appointment {
     private String timeSlot;
     private LocalDate appointmentDate;
 
+    // ── Home Visit Location ───────────────────────────────────────────────────
+    /**
+     * Snapshot of the visit address captured at booking time.
+     * Populated automatically from the patient's saved homeLocation for HOME_VISIT
+     * appointments, or supplied explicitly when the patient overrides it.
+     * Storing a snapshot here means future profile address changes do NOT
+     * affect past/existing appointment records.
+     * Null for CLINIC_VISIT and VIDEO_CONSULTATION types.
+     */
+    private LocationInfo visitLocation;
+
+    /**
+     * true  → patient provided a custom address different from their profile homeLocation.
+     * false → address was auto-copied from patient's saved homeLocation.
+     * null  → not a HOME_VISIT or location not yet set.
+     */
+    private Boolean isCustomLocation;
+
+    // ── Video Consultation ────────────────────────────────────────────────────
+    /**
+     * Unique, non-guessable Jitsi room name generated when a VIDEO_CONSULTATION
+     * appointment is confirmed.
+     */
+    private String videoRoomName;
+
     // ── Audit ─────────────────────────────────────────────────────────────────
+    private Instant actualStartTime;
+    private Instant actualEndTime;
+
     @CreatedDate
     private LocalDateTime createdAt;
 

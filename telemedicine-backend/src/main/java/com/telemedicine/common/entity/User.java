@@ -22,6 +22,13 @@ public class User {
     @Id
     private String id;
 
+    /**
+     * Stable, human-readable unique patient identifier (format: PAT-XXXXXXXX).
+     * Only set for PATIENT-role users. Immutable after first assignment.
+     * Safe to expose to authorized Doctors and Health Workers.
+     */
+    private String patientId;
+
     private Role role;
 
     private UserStatus status;

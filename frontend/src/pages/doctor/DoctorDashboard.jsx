@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import api from '../../services/api';
 import { getDoctorPendingRequests, updateConsultationRequestStatus, getDoctorConsultations } from '../../services/consultationService';
+import MedicalAssistantModal from '../../components/ai/MedicalAssistantModal';
 
 const fmt = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A';
 
@@ -160,7 +161,7 @@ const DoctorDashboard = () => {
                 <input
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder="Search patients by name, email, or mobile..."
+                  placeholder="Search patients by name, Patient ID, email, or mobile..."
                   style={{ width: '100%', padding: '14px 16px 14px 46px', borderRadius: 12, border: '1.5px solid #e2e8f0', fontSize: '0.95rem', outline: 'none', boxSizing: 'border-box', background: '#fff', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
                 />
               </div>
@@ -188,6 +189,9 @@ const DoctorDashboard = () => {
                         </div>
                         <div>
                           <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: 2 }}>{patient.fullName}</div>
+                          <div style={{ fontSize: '0.78rem', color: '#0057a0', fontWeight: 600, fontFamily: 'monospace', letterSpacing: '0.5px', marginBottom: 2 }}>
+                            {patient.patientId || '—'}
+                          </div>
                           <div style={{ fontSize: '0.82rem', color: '#64748b' }}>{patient.mobile || patient.email}</div>
                         </div>
                       </div>
@@ -372,6 +376,7 @@ const DoctorDashboard = () => {
             </motion.div>
           )}
         </AnimatePresence>
+        <MedicalAssistantModal />
       </div>
     </DashboardLayout>
   );

@@ -77,3 +77,7 @@ export const getDoctorDateAppointments = (date) =>
 
 export const getAppointmentById = (id) =>
   api.get(`/appointments/${id}`).then(r => r.data);
+
+/** Get secure video room name (enforces time constraints & auth) */
+export const getVideoRoomName = (id) =>
+  api.get(`/appointments/${id}/video-room`).then(r => r.data);

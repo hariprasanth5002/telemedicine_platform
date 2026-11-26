@@ -17,6 +17,9 @@ public class HealthWorkerService {
     private HealthRecordRepository healthRecordRepository;
 
     @Autowired
+    private com.telemedicine.identity.registration.PatientIdGenerator patientIdGenerator;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -42,6 +45,9 @@ public class HealthWorkerService {
             user.setRoleSpecificDetails(new com.telemedicine.common.entity.RoleSpecificDetails());
         }
         user.getRoleSpecificDetails().computeAge();
+
+        // Assign a stable unique patient ID before first save
+        user.setPatientId(patientIdGenerator.generateUnique());
 
         User saved = userRepository.save(user);
         saved.setPassword(null);

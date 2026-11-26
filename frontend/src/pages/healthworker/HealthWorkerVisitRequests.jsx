@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Calendar, Clock, MapPin, User, FileText, CheckCircle, XCircle, AlertCircle, 
@@ -7,8 +7,9 @@ import {
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import { 
-  getHwRequests, scheduleHwVisit, rescheduleHwVisit, hwCancelVisit, getHwDateVisits 
-} from '../../services/visitService';
+  getHwVisitRequests, getUnassignedVisitRequests,
+  scheduleVisit, rescheduleVisit, hwCancelVisit, getHwDateVisits 
+} from '../../services/healthWorkerService';
 
 const STATUS_TABS = [
   { key: 'REQUESTED',                    label: 'Requested Visits' },
@@ -43,8 +44,25 @@ const HealthWorkerVisitRequests = () => {
     try {
       setLoading(true);
       const filterStatus = activeTab === 'ALL' ? '' : activeTab;
-      const res = await getHwRequests(filterStatus);
-      setVisits(res.data || []);
+
+      // Fetch both my assigned requests AND unassigned (open) requests
+      const [myRes, unassignedRes] = await Promise.allSettled([
+        getHwVisitRequests(filterStatus),
+        // Only fetch unassigned for REQUESTED tab or ALL tab
+        (filterStatus === 'REQUESTED' || filterStatus === '')
+          ? getUnassignedVisitRequests()
+          : Promise.resolve({ data: [] }),
+      ]);
+
+      const myList = myRes.status === 'fulfilled' ? (myRes.value?.data || []) : [];
+      const unassignedList = unassignedRes.status === 'fulfilled' ? (unassignedRes.value?.data || []) : [];
+
+      // Merge and deduplicate by id
+      const map = new Map();
+      [...unassignedList, ...myList].forEach(item => {
+        if (item && item.id) map.set(item.id, item);
+      });
+      setVisits(Array.from(map.values()));
     } catch (e) {
       console.error('Failed to fetch visit requests:', e);
     } finally {
@@ -88,9 +106,9 @@ const HealthWorkerVisitRequests = () => {
       setSubmitting(true);
       setError('');
       if (isRescheduling) {
-        await rescheduleHwVisit(selectedVisit.id, scheduledDate, scheduledTime, hwInstructions);
+        await rescheduleVisit(selectedVisit.id, scheduledDate, scheduledTime, hwInstructions);
       } else {
-        await scheduleHwVisit(selectedVisit.id, scheduledDate, scheduledTime, hwInstructions);
+        await scheduleVisit(selectedVisit.id, scheduledDate, scheduledTime, hwInstructions);
       }
       setShowScheduleModal(false);
       fetchVisits();

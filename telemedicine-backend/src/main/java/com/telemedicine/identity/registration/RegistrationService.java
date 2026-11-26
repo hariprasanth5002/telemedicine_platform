@@ -10,6 +10,7 @@ import com.telemedicine.identity.registration.dto.DoctorRegistrationRequest;
 import com.telemedicine.identity.registration.dto.HealthWorkerRegistrationRequest;
 import com.telemedicine.identity.registration.dto.PatientRegistrationRequest;
 import com.telemedicine.identity.registration.dto.PharmacyRegistrationRequest;
+import com.telemedicine.identity.registration.OcrVerificationException;
 import com.telemedicine.identity.verification.DocumentVerificationResult;
 import com.telemedicine.identity.verification.VerificationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,9 @@ public class RegistrationService {
 
     @Autowired
     private VerificationService verificationService;
+
+    @Autowired
+    private PatientIdGenerator patientIdGenerator;
 
     // ── Patient registration (no document required) ───────────────────────────
 
@@ -48,6 +52,9 @@ public class RegistrationService {
         details.setGender(request.getGender());
         details.setAddress(request.getAddress());
         user.setRoleSpecificDetails(details);
+
+        // Assign a stable unique patient ID before first save
+        user.setPatientId(patientIdGenerator.generateUnique());
 
         userRepository.save(user);
 
@@ -76,6 +83,14 @@ public class RegistrationService {
         DocumentVerificationResult verification = certificate != null
                 ? verificationService.verify(certificate, mandatoryFields, optionalFields)
                 : buildSkippedResult("No certificate uploaded — pending manual review.");
+
+        // Block registration if document OCR/verification explicitly failed
+        if ("REJECTED".equals(verification.getStatus())) {
+            throw new OcrVerificationException(
+                "Registration failed. We could not verify the uploaded document. " +
+                "Please upload a clear and valid document and try again."
+            );
+        }
 
         // Map verification status to UserStatus
         UserStatus userStatus = mapVerificationStatus(verification.getStatus());
@@ -130,6 +145,14 @@ public class RegistrationService {
                 ? verificationService.verify(governmentId, mandatoryFields, optionalFields)
                 : buildSkippedResult("No government ID uploaded — pending manual review.");
 
+        // Block registration if document OCR/verification explicitly failed
+        if ("REJECTED".equals(verification.getStatus())) {
+            throw new OcrVerificationException(
+                "Registration failed. We could not verify the uploaded document. " +
+                "Please upload a clear and valid document and try again."
+            );
+        }
+
         UserStatus userStatus = mapVerificationStatus(verification.getStatus());
 
         User user = new User();
@@ -177,6 +200,14 @@ public class RegistrationService {
         DocumentVerificationResult verification = license != null
                 ? verificationService.verify(license, mandatoryFields, optionalFields)
                 : buildSkippedResult("No license uploaded — pending manual review.");
+
+        // Block registration if document OCR/verification explicitly failed
+        if ("REJECTED".equals(verification.getStatus())) {
+            throw new OcrVerificationException(
+                "Registration failed. We could not verify the uploaded document. " +
+                "Please upload a clear and valid document and try again."
+            );
+        }
 
         UserStatus userStatus = mapVerificationStatus(verification.getStatus());
 

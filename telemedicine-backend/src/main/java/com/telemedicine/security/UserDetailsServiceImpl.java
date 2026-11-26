@@ -18,10 +18,11 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
-        // Identifier can be email or mobile
-        User user = userRepository.findByEmail(identifier)
-                .orElseGet(() -> userRepository.findByMobile(identifier)
-                        .orElseThrow(() -> new UsernameNotFoundException("User Not Found with identifier: " + identifier)));
+        // Identifier can be permanent patientId (PAT-XXXXXXXX), email, or mobile
+        User user = userRepository.findByPatientId(identifier)
+                .orElseGet(() -> userRepository.findByEmail(identifier)
+                        .orElseGet(() -> userRepository.findByMobile(identifier)
+                                .orElseThrow(() -> new UsernameNotFoundException("User Not Found with identifier: " + identifier))));
 
         return UserDetailsImpl.build(user);
     }

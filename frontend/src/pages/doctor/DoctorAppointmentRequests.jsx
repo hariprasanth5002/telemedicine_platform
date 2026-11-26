@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Calendar, Clock, User, FileText, ChevronRight, CheckCircle, XCircle,
-  AlertCircle, Stethoscope, Video, Home, X, ChevronDown, Play, Flag,
+  AlertCircle, Stethoscope, Video, Home, X, ChevronDown, Play, Flag, MapPin, Navigation
 } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../services/appointmentService';
 import api from '../../services/api';
 import { useNavigate } from 'react-router-dom';
+import LocationPicker from '../../components/location/LocationPicker';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const STATUS_META = {
@@ -32,7 +33,8 @@ const TIME_SLOTS = [
   '08:00 AM','08:30 AM','09:00 AM','09:30 AM','10:00 AM','10:30 AM',
   '11:00 AM','11:30 AM','12:00 PM','12:30 PM','02:00 PM','02:30 PM',
   '03:00 PM','03:30 PM','04:00 PM','04:30 PM','05:00 PM','05:30 PM',
-  '06:00 PM','06:30 PM','07:00 PM',
+  '06:00 PM','06:30 PM','07:00 PM','07:30 PM','08:00 PM','08:30 PM',
+  '09:00 PM','09:30 PM','10:00 PM','10:30 PM','11:00 PM','11:30 PM',
 ];
 
 const TERMINAL = ['COMPLETED','DECLINED','CANCELLED_BY_PATIENT','CANCELLED_BY_DOCTOR'];
@@ -294,6 +296,56 @@ const AppointmentRow = ({ appt, expanded, onToggle, onSchedule, onReschedule, on
                 <InfoChip label="Requested On" value={fmtTs(appt.createdAt)} />
               </div>
 
+              {/* Home Visit Location Details */}
+              {appt.consultationType === 'HOME_VISIT' && (
+                <div style={{ marginTop: 20, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 16, padding: 16 }}>
+                  <h4 style={{ margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 6, color: '#1a1a2e' }}>
+                    <MapPin size={16} color="#0369a1" /> Visit Location
+                  </h4>
+                  {appt.visitLocation ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div style={{ fontSize: '0.9rem', color: '#334155', lineHeight: 1.5 }}>
+                        <strong>{appt.visitLocation.fullAddress || [appt.visitLocation.village, appt.visitLocation.city, appt.visitLocation.district, appt.visitLocation.state].filter(Boolean).join(', ')}</strong>
+                        {appt.visitLocation.landmark && <div>📍 {appt.visitLocation.landmark}</div>}
+                        {appt.visitLocation.pincode && <div>PIN: {appt.visitLocation.pincode}</div>}
+                      </div>
+                      
+                      {appt.visitLocation.latitude && appt.visitLocation.longitude && (
+                        <div style={{ marginTop: 8 }}>
+                          <LocationPicker 
+                            value={appt.visitLocation} 
+                            readOnly 
+                            compact 
+                          />
+                          <a
+                            href={`https://www.google.com/maps/dir/?api=1&destination=${appt.visitLocation.latitude},${appt.visitLocation.longitude}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 16px',
+                              borderRadius: 10, background: 'linear-gradient(135deg, #16a34a, #22c55e)',
+                              color: '#fff', fontWeight: 600, fontSize: '0.85rem', textDecoration: 'none',
+                              marginTop: 12
+                            }}
+                          >
+                            <Navigation size={14} /> Navigate to Patient
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '0.9rem', color: '#64748b' }}>
+                      {/* Fallback for legacy records */}
+                      {appt.patientAddress ? (
+                        <>Legacy Address: {appt.patientAddress}</>
+                      ) : (
+                        <>Location not provided.</>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Action buttons */}
               {!isTerminal && (
                 <div style={{ display:'flex', gap:10, marginTop:18, flexWrap:'wrap' }}>
@@ -303,8 +355,20 @@ const AppointmentRow = ({ appt, expanded, onToggle, onSchedule, onReschedule, on
                   {['CONFIRMED','PENDING_PATIENT_CONFIRMATION'].includes(appt.status) && (
                     <ActionBtn icon={<Calendar size={14}/>} label="Reschedule" onClick={() => onReschedule(appt)} />
                   )}
-                  {appt.status === 'CONFIRMED' && (
+                  {appt.status === 'CONFIRMED' && appt.consultationType !== 'VIDEO_CONSULTATION' && (
                     <ActionBtn icon={<Play size={14}/>} label="Start Appointment" onClick={() => onStart(appt)} primary />
+                  )}
+                  {['CONFIRMED', 'ONGOING'].includes(appt.status) && appt.consultationType === 'VIDEO_CONSULTATION' && (
+                    <ActionBtn 
+                      icon={<Video size={14}/>} 
+                      label="Join Video Call" 
+                      onClick={() => {
+                        // Mark as ongoing if confirmed before joining
+                        if (appt.status === 'CONFIRMED') onStart(appt);
+                        window.location.href = `/video/${appt.id}`;
+                      }} 
+                      primary 
+                    />
                   )}
                   {appt.status === 'ONGOING' && (
                     <ActionBtn icon={<Flag size={14}/>} label="Complete" onClick={() => onComplete(appt)} green />

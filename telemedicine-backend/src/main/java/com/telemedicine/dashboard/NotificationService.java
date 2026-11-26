@@ -14,6 +14,9 @@ public class NotificationService {
     @Autowired
     private NotificationRepository notificationRepository;
 
+    @Autowired
+    private com.telemedicine.common.entity.UserRepository userRepository;
+
     // ─────────────────────────────────────────────────────────────────────────
     // Core builder
     // ─────────────────────────────────────────────────────────────────────────
@@ -30,6 +33,16 @@ public class NotificationService {
                 .createdAt(new Date())
                 .build();
         notificationRepository.save(notification);
+    }
+
+    public void notifyAllHealthWorkersNewVisitRequest(String patientId, String visitId) {
+        try {
+            userRepository.findByRole(com.telemedicine.common.entity.Role.HEALTH_WORKER).forEach(hw -> {
+                notifyNewVisitRequest(hw.getId(), patientId, visitId);
+            });
+        } catch (Exception e) {
+            // ignore if notification fails
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -115,6 +128,161 @@ public class NotificationService {
                 "Appointment Completed",
                 "Your consultation has been completed. You can now view your prescription and reports.",
                 "APPOINTMENT_COMPLETED",
+                appointmentId
+        );
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Video Consultation specific notifications
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Video consultation confirmed — sent to BOTH doctor and patient.
+     * Informs them the video room is ready and how to join.
+     */
+    public void notifyVideoConsultationConfirmed(String doctorId, String patientId,
+                                                  String appointmentId, LocalDate date, String time) {
+        // Notify patient
+        createNotification(
+                patientId,
+                "Video Consultation Confirmed ✓",
+                "Your video consultation has been confirmed for " + formatDate(date) + " at " + time
+                        + ". You will be able to join 10 minutes before the scheduled time.",
+                "VIDEO_CONSULTATION_CONFIRMED",
+                appointmentId
+        );
+        // Notify doctor
+        createNotification(
+                doctorId,
+                "Video Consultation Confirmed ✓",
+                "A patient has confirmed a video consultation on " + formatDate(date) + " at " + time
+                        + ". The secure room will be available 15 minutes before the scheduled time.",
+                "VIDEO_CONSULTATION_CONFIRMED",
+                appointmentId
+        );
+    }
+
+    /**
+     * Reminder — 60 minutes before an appointment (all types).
+     */
+    public void notifyAppointmentReminder60Min(String doctorId, String patientId, String hwId,
+                                                String appointmentId, String consultationType, String time) {
+        
+        String typeLabel = formatConsultationType(consultationType);
+        
+        createNotification(
+                patientId,
+                "Upcoming " + typeLabel + " — 1 Hour Reminder",
+                "Your " + typeLabel.toLowerCase() + " is scheduled at " + time + ". Please be prepared.",
+                "APPOINTMENT_REMINDER_60MIN",
+                appointmentId
+        );
+
+        if (doctorId != null && !doctorId.isBlank()) {
+            createNotification(
+                    doctorId,
+                    "Upcoming " + typeLabel + " — 1 Hour Reminder",
+                    "You have a " + typeLabel.toLowerCase() + " at " + time + ".",
+                    "APPOINTMENT_REMINDER_60MIN",
+                    appointmentId
+            );
+        }
+
+        if (hwId != null && !hwId.isBlank()) {
+            createNotification(
+                    hwId,
+                    "Upcoming " + typeLabel + " — 1 Hour Reminder",
+                    "You are assigned to a " + typeLabel.toLowerCase() + " at " + time + ".",
+                    "APPOINTMENT_REMINDER_60MIN",
+                    appointmentId
+            );
+        }
+    }
+
+    /**
+     * Reminder — 10 minutes before an appointment (all types).
+     */
+    public void notifyAppointmentReminder10Min(String doctorId, String patientId, String hwId,
+                                                String appointmentId, String consultationType, String time) {
+        
+        String typeLabel = formatConsultationType(consultationType);
+        
+        createNotification(
+                patientId,
+                "Your " + typeLabel + " Starts in 10 Minutes!",
+                "Your " + typeLabel.toLowerCase() + " at " + time + " is starting soon.",
+                "APPOINTMENT_REMINDER_10MIN",
+                appointmentId
+        );
+
+        if (doctorId != null && !doctorId.isBlank()) {
+            createNotification(
+                    doctorId,
+                    "Your " + typeLabel + " Starts in 10 Minutes!",
+                    "Your " + typeLabel.toLowerCase() + " at " + time + " is starting soon.",
+                    "APPOINTMENT_REMINDER_10MIN",
+                    appointmentId
+            );
+        }
+
+        if (hwId != null && !hwId.isBlank()) {
+            createNotification(
+                    hwId,
+                    "Your " + typeLabel + " Starts in 10 Minutes!",
+                    "Your assigned " + typeLabel.toLowerCase() + " at " + time + " is starting soon.",
+                    "APPOINTMENT_REMINDER_10MIN",
+                    appointmentId
+            );
+        }
+    }
+    
+    private String formatConsultationType(String type) {
+        if (type == null) return "Appointment";
+        switch (type) {
+            case "VIDEO_CONSULTATION": return "Video Consultation";
+            case "CLINIC_VISIT": return "Clinic Visit";
+            case "HOME_VISIT": return "Home Visit";
+            default: return "Appointment";
+        }
+    }
+
+    /**
+     * Video consultation has begun — notify both participants.
+     */
+    public void notifyVideoConsultationStarted(String doctorId, String patientId, String appointmentId) {
+        createNotification(
+                patientId,
+                "Video Consultation Has Started",
+                "Your doctor has joined the video consultation room. Please join now.",
+                "VIDEO_CONSULTATION_STARTED",
+                appointmentId
+        );
+        // Also notify doctor themselves (visible in notification panel as confirmation)
+        createNotification(
+                doctorId,
+                "Video Session Active",
+                "You have started the video consultation. The patient has been notified to join.",
+                "VIDEO_CONSULTATION_STARTED",
+                appointmentId
+        );
+    }
+
+    /**
+     * Video consultation completed — notify both doctor and patient.
+     */
+    public void notifyVideoConsultationCompleted(String doctorId, String patientId, String appointmentId) {
+        createNotification(
+                patientId,
+                "Video Consultation Completed",
+                "Your video consultation has ended. The diagnosis, prescription, and consultation notes are now available in your health records.",
+                "VIDEO_CONSULTATION_COMPLETED",
+                appointmentId
+        );
+        createNotification(
+                doctorId,
+                "Video Consultation Completed",
+                "The video consultation has been closed and the consultation record has been saved and locked.",
+                "VIDEO_CONSULTATION_COMPLETED",
                 appointmentId
         );
     }
@@ -270,6 +438,11 @@ public class NotificationService {
         );
     }
 
+    public void notifyVisitConfirmedByPatient(String hwId, String patientId, String visitId,
+                                               LocalDate date, String time) {
+        notifyPatientVisitConfirmed(hwId, patientId, visitId, date, time);
+    }
+
     /**
      * Step 3b — Patient declines → notify health worker.
      */
@@ -282,6 +455,39 @@ public class NotificationService {
                 visitId
         );
     }
+
+    public void notifyVisitDeclinedByPatient(String hwId, String patientId, String visitId) {
+        notifyPatientVisitDeclined(hwId, patientId, visitId);
+    }
+
+    public void notifyVisitEnRoute(String patientId, String visitId) {
+        createNotification(patientId,
+                "Health Worker On the Way",
+                "Your health worker is now en route to your location.",
+                "HW_VISIT_EN_ROUTE", visitId);
+    }
+
+    public void notifyVisitArrived(String patientId, String visitId) {
+        createNotification(patientId,
+                "Health Worker Has Arrived",
+                "Your health worker has arrived at your location.",
+                "HW_VISIT_ARRIVED", visitId);
+    }
+
+    public void notifyVisitCompleted(String patientId, String visitId) {
+        createNotification(patientId,
+                "Visit Completed",
+                "Your health worker visit has been completed.",
+                "HW_VISIT_COMPLETED", visitId);
+    }
+
+    public void notifyPatientNotAvailable(String patientId, String hwId, String visitId) {
+        createNotification(patientId,
+                "Visit Attempt — Patient Not Available",
+                "The health worker attempted to visit but you were not available. Please reschedule.",
+                "HW_VISIT_NOT_AVAILABLE", visitId);
+    }
+
 
     /**
      * Patient cancels → notify health worker.

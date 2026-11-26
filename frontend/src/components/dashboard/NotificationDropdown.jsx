@@ -70,7 +70,7 @@ const NotificationItem = styled('div')(({ unread }) => ({
   }
 }));
 
-const NotificationDropdown = ({ notifications = [], onClose, onMarkAllRead }) => {
+const NotificationDropdown = ({ notifications = [], onClose, onMarkAllRead, onMarkRead }) => {
   return (
     <AnimatePresence>
       <DropdownContainer
@@ -99,8 +99,19 @@ const NotificationDropdown = ({ notifications = [], onClose, onMarkAllRead }) =>
             notifications.map((notif) => (
               <NotificationItem key={notif.id} unread={notif.unread}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: theme.typography.body2.fontSize, color: theme.colors.text.primary }}>
-                    {notif.title}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ fontWeight: 600, fontSize: theme.typography.body2.fontSize, color: theme.colors.text.primary }}>
+                      {notif.title}
+                    </div>
+                    {notif.unread && (
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); onMarkRead && onMarkRead(notif.id); }}
+                        style={{ background: 'none', border: 'none', color: theme.colors.primary.main, fontSize: '0.75rem', cursor: 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', gap: '2px' }}
+                        title="Mark as read"
+                      >
+                        <Check size={14} /> Read
+                      </button>
+                    )}
                   </div>
                   <div style={{ fontSize: theme.typography.caption.fontSize, color: theme.colors.text.secondary, marginTop: '4px' }}>
                     {notif.message}

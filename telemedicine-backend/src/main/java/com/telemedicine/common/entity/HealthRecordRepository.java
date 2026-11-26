@@ -14,4 +14,5 @@ public interface HealthRecordRepository extends MongoRepository<HealthRecord, St
     List<HealthRecord> findByDoctorIdOrderByRecordDateDesc(String doctorId);
     List<HealthRecord> findByPatientIdAndDoctorIdOrderByRecordDateDesc(String patientId, String doctorId);
     List<HealthRecord> findByIdIn(List<String> ids);
+    Optional<HealthRecord> findByConsultationId(String consultationId);
 }

@@ -26,13 +26,13 @@ public class HealthRecord {
     public static class Vitals {
         private Double height;          // cm
         private Double weight;          // kg
-        private Double bmi;             // calculated
+        private Double bmi;             // derived from height+weight
         private String bloodGroup;      // A+, B-, O+, AB+, etc.
         private String bloodPressure;   // e.g. "120/80"
         private Integer pulse;          // bpm
-        private Double sugar;           // Fasting/PP mg/dL
+        private Double sugar;           // Blood glucose mg/dL
         private Double oxygenSaturation;// SpO2 %
-        private Double temperature;     // Celsius or Fahrenheit
+        private Double temperature;     // °F
     }
 
     @Id

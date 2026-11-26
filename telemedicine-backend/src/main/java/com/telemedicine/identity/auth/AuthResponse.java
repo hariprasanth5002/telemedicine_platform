@@ -14,4 +14,6 @@ public class AuthResponse {
     private String email;
     private Role role;
     private UserStatus status;
+    /** Populated only for PATIENT-role users. */
+    private String patientId;
 }

@@ -3,6 +3,7 @@ package com.telemedicine.healthworker;
 import com.telemedicine.common.dto.ApiResponse;
 import com.telemedicine.common.entity.HealthWorkerVisit;
 import com.telemedicine.common.entity.HealthWorkerVisitRepository;
+import com.telemedicine.common.entity.LocationInfo;
 import com.telemedicine.common.entity.User;
 import com.telemedicine.common.entity.UserRepository;
 import com.telemedicine.dashboard.NotificationService;
@@ -42,12 +43,57 @@ public class HealthWorkerVisitService {
         if (visit.getReasonForVisit() == null || visit.getReasonForVisit().isBlank()) {
             throw new RuntimeException("Reason for visit is required.");
         }
-        if (visit.getPatientAddress() == null || visit.getPatientAddress().isBlank()) {
-            throw new RuntimeException("Patient address is required.");
-        }
 
         visit.setPatientId(patientId);
         visit.setStatus("REQUESTED");
+
+        // -- Resolve visit location ------------------------------------------------
+        LocationInfo loc = visit.getVisitLocation();
+        boolean isCustom = Boolean.TRUE.equals(visit.getIsCustomLocation());
+
+        if (isCustom && loc != null && loc.hasAddress()) {
+            // Patient supplied a custom location for this visit — use it as-is
+            visit.setIsCustomLocation(true);
+        } else {
+            // Auto-populate from patient's saved home location
+            User patient = userRepository.findById(patientId)
+                    .orElseThrow(() -> new RuntimeException("Patient not found."));
+            LocationInfo homeLocation = patient.getRoleSpecificDetails() != null
+                    ? patient.getRoleSpecificDetails().getHomeLocation()
+                    : null;
+
+            if (homeLocation != null && homeLocation.hasAddress()) {
+                visit.setVisitLocation(homeLocation);
+                visit.setIsCustomLocation(false);
+                // Populate legacy fields for backward compat
+                visit.setPatientAddress(homeLocation.toDisplayAddress());
+                if (homeLocation.getLatitude() != null) visit.setLatitude(homeLocation.getLatitude());
+                if (homeLocation.getLongitude() != null) visit.setLongitude(homeLocation.getLongitude());
+            } else if (loc != null && loc.hasAddress()) {
+                // Partial location from request body (no home location saved)
+                visit.setIsCustomLocation(true);
+                visit.setPatientAddress(loc.toDisplayAddress());
+            } else if (visit.getPatientAddress() != null && !visit.getPatientAddress().isBlank()) {
+                // Fallback: plain-text address provided via legacy field — wrap in LocationInfo
+                LocationInfo legacy = LocationInfo.builder()
+                        .fullAddress(visit.getPatientAddress())
+                        .build();
+                visit.setVisitLocation(legacy);
+                visit.setIsCustomLocation(true);
+            } else {
+                throw new RuntimeException(
+                        "A visit address is required. " +
+                        "Please set your home location in your profile or provide one for this visit.");
+            }
+        }
+
+        // Propagate to legacy patientAddress if still blank
+        if (visit.getPatientAddress() == null || visit.getPatientAddress().isBlank()) {
+            if (visit.getVisitLocation() != null) {
+                visit.setPatientAddress(visit.getVisitLocation().toDisplayAddress());
+            }
+        }
+
         HealthWorkerVisit saved = visitRepository.save(visit);
 
         notificationService.notifyNewVisitRequest(saved.getHealthWorkerId(), patientId, saved.getId());

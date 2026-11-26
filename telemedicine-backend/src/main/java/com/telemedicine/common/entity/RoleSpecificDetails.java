@@ -20,8 +20,15 @@ public class RoleSpecificDetails {
     private Date dateOfBirth;
     private Integer age;          // auto-calculated from dateOfBirth
     private String gender;
-    private String address;
+    private String address;       // legacy plain-text address (kept for backward compat)
     private String bloodGroup;
+
+    /**
+     * Patient's permanent home location — used as the default visit address
+     * for Doctor Home Visits and Health Worker Visits.
+     * Stored with full geocoordinates to support map-based features.
+     */
+    private LocationInfo homeLocation;
 
     /**
      * Calculates and sets age from dateOfBirth.

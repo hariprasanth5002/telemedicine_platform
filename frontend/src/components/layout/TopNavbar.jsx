@@ -5,6 +5,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Activity, Bell } from 'lucide-react';
 import NotificationDropdown from '../dashboard/NotificationDropdown';
 import ProfileDropdown from '../dashboard/ProfileDropdown';
+import SyncStatusIndicator from '../common/SyncStatusIndicator';
 import api from '../../services/api';
 
 const NavContainer = styled('nav')({
@@ -152,23 +153,49 @@ const TopNavbar = ({ user }) => {
     const fetchNotifications = async () => {
       try {
         const response = await api.get('/notifications');
-        if (response.data) {
-          // response.data is an array of Notification objects
-          const formatted = response.data.map(n => ({
-            id: n.id,
-            title: n.title,
-            message: n.message,
-            unread: !n.read,
-            time: new Date(n.createdAt).toLocaleString(),
-          }));
-          setNotifications(formatted);
-          setUnreadCount(formatted.filter(n => n.unread).length);
+        if (response && response.data) {
+          const raw = Array.isArray(response.data) ? response.data : (response.data.data || []);
+          if (Array.isArray(raw)) {
+            const formatted = raw.map(n => ({
+              id: n.id,
+              title: n.title,
+              message: n.message,
+              unread: !n.read,
+              time: n.createdAt ? new Date(n.createdAt).toLocaleString() : '',
+            }));
+            setNotifications(formatted);
+            setUnreadCount(formatted.filter(n => n.unread).length);
+          }
         }
       } catch (error) {
         console.error('Failed to fetch notifications', error);
       }
     };
     fetchNotifications();
+
+    const handleSingleRead = (e) => {
+      const { id } = e.detail;
+      setNotifications(prev => {
+        const updated = prev.map(n => n.id === id ? { ...n, unread: false } : n);
+        setUnreadCount(updated.filter(n => n.unread).length);
+        return updated;
+      });
+    };
+    const handleAllRead = () => {
+      setNotifications(prev => {
+        const updated = prev.map(n => ({ ...n, unread: false }));
+        setUnreadCount(0);
+        return updated;
+      });
+    };
+
+    window.addEventListener('notification-read', handleSingleRead);
+    window.addEventListener('notifications-read-all', handleAllRead);
+
+    return () => {
+      window.removeEventListener('notification-read', handleSingleRead);
+      window.removeEventListener('notifications-read-all', handleAllRead);
+    };
   }, []);
 
   useEffect(() => {
@@ -196,13 +223,17 @@ const TopNavbar = ({ user }) => {
 
   if (role === 'DOCTOR') {
     navItems = [
-      { name: 'Dashboard',   path: '/doctor/dashboard' },
-      { name: 'My Patients', path: '/doctor/dashboard' },
-      { name: 'Audit Logs',  path: '/doctor/audit-logs' },
+      { name: 'Dashboard',    path: '/doctor/dashboard'    },
+      { name: 'My Patients',  path: '/doctor/dashboard'    },
+      { name: 'Appointments', path: '/doctor/appointments' },
+      { name: 'Schedule',     path: '/doctor/schedule'     },
+      { name: 'Audit Logs',   path: '/doctor/audit-logs'   },
     ];
   } else if (role === 'HEALTH_WORKER') {
     navItems = [
-      { name: 'Dashboard', path: '/health-worker/dashboard' },
+      { name: 'Dashboard',     path: '/health-worker/dashboard'      },
+      { name: 'Visit Requests',path: '/health-worker/visit-requests'  },
+      { name: 'Daily Planner', path: '/health-worker/daily-planner'   },
     ];
   } else if (role === 'PHARMACY') {
     navItems = [
@@ -215,13 +246,14 @@ const TopNavbar = ({ user }) => {
   } else {
     // PATIENT
     navItems = [
-      { name: 'Dashboard',       path: '/patient/dashboard'      },
-      { name: 'Health Records',  path: '/patient/health-records'  },
-      { name: 'Consultations',   path: '/patient/consultations'   },
-      { name: 'Prescriptions',   path: '/patient/prescriptions'   },
-      { name: 'Health Worker',   path: '/patient/health-worker'   },
-      { name: 'Pharmacy',        path: '/patient/pharmacy'        },
-      { name: 'Notifications',   path: '/patient/notifications'   },
+      { name: 'Dashboard',      path: '/patient/dashboard'     },
+      { name: 'Health Records', path: '/patient/health-records' },
+      { name: 'Appointments',   path: '/patient/appointments'   },
+      { name: 'Consultations',  path: '/patient/consultations'  },
+      { name: 'Prescriptions',  path: '/patient/prescriptions'  },
+      { name: 'Health Worker',  path: '/patient/health-worker'  },
+      { name: 'Pharmacy',       path: '/patient/pharmacy'       },
+      { name: 'Notifications',  path: '/patient/notifications'  },
     ];
   }
 
@@ -255,6 +287,8 @@ const TopNavbar = ({ user }) => {
       </LeftSection>
 
       <RightSection>
+        <SyncStatusIndicator />
+
         <div style={{ position: 'relative' }} ref={notifRef}>
           <IconButton onClick={() => {
             setShowNotifications(!showNotifications);
@@ -265,13 +299,24 @@ const TopNavbar = ({ user }) => {
           </IconButton>
           {showNotifications && (
             <NotificationDropdown 
-              notifications={notifications} 
+              notifications={notifications.filter(n => n.unread)} 
               onClose={() => setShowNotifications(false)}
               onMarkAllRead={async () => {
                 try {
                   await api.put('/notifications/read-all');
                   setNotifications(notifications.map(n => ({...n, unread: false})));
                   setUnreadCount(0);
+                  window.dispatchEvent(new Event('notifications-read-all'));
+                } catch (err) {
+                  console.error(err);
+                }
+              }}
+              onMarkRead={async (id) => {
+                try {
+                  await api.put(`/notifications/${id}/read`);
+                  setNotifications(notifications.map(n => n.id === id ? {...n, unread: false} : n));
+                  setUnreadCount(prev => prev > 0 ? prev - 1 : 0);
+                  window.dispatchEvent(new CustomEvent('notification-read', { detail: { id } }));
                 } catch (err) {
                   console.error(err);
                 }

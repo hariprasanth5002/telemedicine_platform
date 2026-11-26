@@ -33,7 +33,8 @@ public class DoctorService {
             patients = patients.stream()
                     .filter(u -> (u.getFullName() != null && u.getFullName().toLowerCase(Locale.ROOT).contains(lq))
                             || (u.getEmail() != null && u.getEmail().toLowerCase(Locale.ROOT).contains(lq))
-                            || (u.getMobile() != null && u.getMobile().contains(lq)))
+                            || (u.getMobile() != null && u.getMobile().contains(lq))
+                            || (u.getPatientId() != null && u.getPatientId().toLowerCase(Locale.ROOT).contains(lq)))
                     .collect(Collectors.toList());
         }
 
@@ -42,6 +43,9 @@ public class DoctorService {
 
     public ApiResponse<User> getPatientOverview(String patientId) {
         Optional<User> userOpt = userRepository.findById(patientId);
+        if (userOpt.isEmpty()) {
+            userOpt = userRepository.findByPatientId(patientId);
+        }
         if (userOpt.isPresent() && userOpt.get().getRole() == Role.PATIENT) {
             User patient = userOpt.get();
             patient.setPassword(null);

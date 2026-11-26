@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Filter, Star, MapPin, Clock, Stethoscope, BookOpen, ChevronDown, X, Calendar } from 'lucide-react';
+import { Search, Filter, Star, MapPin, Clock, Stethoscope, BookOpen, ChevronDown, X, Calendar, MapPin as MapPinIcon } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import { discoverDoctors, getDoctorProfile } from '../../services/doctorService';
 import { requestAppointment } from '../../services/appointmentService';
+import { getHomeLocation } from '../../services/locationService';
+import LocationPicker from '../../components/location/LocationPicker';
 import { theme } from '../../theme/constants';
 
 const SPECIALIZATIONS = ['General Medicine', 'Cardiology', 'Dermatology', 'Orthopedics', 'Pediatrics', 'Gynecology', 'Neurology', 'ENT', 'Ophthalmology', 'Psychiatry', 'Dentistry'];
@@ -118,23 +120,63 @@ const BookingModal = ({ doctor, onClose, onSuccess }) => {
     preferredDate: '',
     patientNotes: '',
   });
+  
+  // Home Visit Location State
+  const [patientHomeLoc, setPatientHomeLoc] = useState(null);
+  const [customLoc, setCustomLoc] = useState(null);
+  const [useCustomLoc, setUseCustomLoc] = useState(false);
+  const [loadingLoc, setLoadingLoc] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Load patient's saved home location when modal opens
+  useEffect(() => {
+    let active = true;
+    const fetchLoc = async () => {
+      setLoadingLoc(true);
+      const loc = await getHomeLocation();
+      if (active && loc) setPatientHomeLoc(loc);
+      if (active) setLoadingLoc(false);
+    };
+    fetchLoc();
+    return () => { active = false; };
+  }, []);
 
   const handleSubmit = async () => {
     if (!form.reasonForConsultation.trim()) {
       setError('Please describe your reason for consultation.');
       return;
     }
+    
+    // Validate location for Home Visit
+    if (form.consultationType === 'HOME_VISIT') {
+      if (useCustomLoc && (!customLoc || !customLoc.fullAddress)) {
+        setError('Please provide a valid address for the custom location.');
+        return;
+      }
+      if (!useCustomLoc && !patientHomeLoc) {
+        setError('You do not have a saved home location. Please use a custom address or update your profile.');
+        return;
+      }
+    }
+
     try {
       setLoading(true);
-      await requestAppointment({
+      const payload = {
         doctorId: doctor.id,
         consultationType: form.consultationType,
         reasonForConsultation: form.reasonForConsultation,
         preferredDate: form.preferredDate || null,
         patientNotes: form.patientNotes,
-      });
+      };
+
+      if (form.consultationType === 'HOME_VISIT') {
+        payload.isCustomLocation = useCustomLoc;
+        payload.visitLocation = useCustomLoc ? customLoc : patientHomeLoc;
+      }
+
+      await requestAppointment(payload);
       onSuccess();
     } catch (e) {
       setError(e.response?.data?.message || 'Failed to submit appointment request.');
@@ -181,6 +223,45 @@ const BookingModal = ({ doctor, onClose, onSuccess }) => {
               ))}
             </div>
           </div>
+
+          {/* Home Visit Location Section */}
+          <AnimatePresence>
+            {form.consultationType === 'HOME_VISIT' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                style={{ overflow: 'hidden' }}
+              >
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16, marginTop: 4 }}>
+                  <label style={{ ...labelStyle, marginBottom: 12 }}>Visit Location *</label>
+                  
+                  {loadingLoc ? (
+                    <div style={{ fontSize: '0.85rem', color: '#64748b' }}>Loading saved location...</div>
+                  ) : (
+                    <>
+                      <div style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', cursor: 'pointer' }}>
+                          <input type="radio" checked={!useCustomLoc} onChange={() => setUseCustomLoc(false)} disabled={!patientHomeLoc} />
+                          Use Saved Home Location {patientHomeLoc ? '' : '(Not set)'}
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', cursor: 'pointer' }}>
+                          <input type="radio" checked={useCustomLoc} onChange={() => setUseCustomLoc(true)} />
+                          Use Different Address
+                        </label>
+                      </div>
+
+                      {!useCustomLoc && patientHomeLoc ? (
+                        <LocationPicker value={patientHomeLoc} readOnly compact />
+                      ) : useCustomLoc ? (
+                        <LocationPicker value={customLoc} onChange={setCustomLoc} compact />
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div>
             <label style={labelStyle}>Reason for Consultation *</label>

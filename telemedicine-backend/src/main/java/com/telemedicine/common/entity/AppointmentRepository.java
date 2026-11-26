@@ -13,6 +13,7 @@ public interface AppointmentRepository extends MongoRepository<Appointment, Stri
     List<Appointment> findByPatientIdOrderByCreatedAtDesc(String patientId);
     List<Appointment> findByPatientIdAndStatusOrderByCreatedAtDesc(String patientId, String status);
     List<Appointment> findByPatientIdAndDoctorIdOrderByCreatedAtDesc(String patientId, String doctorId);
+    List<Appointment> findByDoctorIdAndPatientId(String doctorId, String patientId);
 
     // ── Doctor queries ────────────────────────────────────────────────────────
     List<Appointment> findByDoctorIdOrderByCreatedAtDesc(String doctorId);
@@ -44,6 +45,17 @@ public interface AppointmentRepository extends MongoRepository<Appointment, Stri
 
     /** Does any appointment exist between doctor and patient (any status)? */
     boolean existsByDoctorIdAndPatientId(String doctorId, String patientId);
+
+    // ── Reminder & Cleanup queries ────────────────────────────────────────────────────────
+    /** All confirmed or ongoing video consultations on a given date — for reminder polling */
+    List<Appointment> findByConsultationTypeAndStatusInAndScheduledDate(
+            String consultationType, List<String> statuses, LocalDate scheduledDate);
+
+    /** Find all appointments (any type) for reminders */
+    List<Appointment> findByStatusInAndScheduledDate(List<String> statuses, LocalDate scheduledDate);
+
+    /** Find all appointments that are on or before a given date (for cleanup) */
+    List<Appointment> findByStatusInAndScheduledDateLessThanEqual(List<String> statuses, LocalDate scheduledDate);
 
     // ── Legacy compat (kept so older code doesn't break) ─────────────────────
     List<Appointment> findByPatientIdOrderByAppointmentDateDesc(String patientId);

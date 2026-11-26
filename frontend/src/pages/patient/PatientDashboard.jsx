@@ -11,6 +11,7 @@ import PrescriptionTable from '../../components/dashboard/PrescriptionTable';
 import QuickServiceCard from '../../components/dashboard/QuickServiceCard';
 import { Stethoscope, Activity, UserPlus, ShoppingBag, Phone, MapPin } from 'lucide-react';
 import api from '../../services/api';
+import MedicalAssistantModal from '../../components/ai/MedicalAssistantModal';
 
 const DashboardContainer = styled('div')({
   padding: theme.spacing.xl,
@@ -86,22 +87,24 @@ const PatientDashboard = () => {
       try {
         setLoading(true);
 
-        // Fire all requests simultaneously, extracting the patient ID (which is 'me' or we get it from auth context)
-        // Since we removed duplicate routes, we hit the generic domain routes.
-        // Wait, domain routes are /api/v1/health-records/patient/{patientId}
-        // Actually, we can get our own by passing our own ID or the backend can infer it. 
-        // Our backend domain controllers are written as /patient/{patientId}
-        const userId = cachedUser?.userId;
-        if (!userId) {
-          // If no user ID cached, fetch user first
+        const cachedData = cachedUser?.data || cachedUser;
+        let patientId = cachedData?.id || cachedData?.patientId || cachedData?.userId;
+        let currentUser = cachedData;
+
+        if (!patientId) {
           const userRes = await api.get('/users/me');
           if (userRes.data) {
-            setUser(userRes.data);
-            localStorage.setItem('user', JSON.stringify(userRes.data));
-            var uid = userRes.data.id || userRes.data.userId;
+            currentUser = userRes.data.data || userRes.data;
+            setUser(currentUser);
+            localStorage.setItem('user', JSON.stringify(currentUser));
+            patientId = currentUser.id || currentUser.patientId || currentUser.userId;
           }
         }
-        const patientId = userId || uid;
+
+        if (!patientId) {
+          setLoading(false);
+          return;
+        }
 
         const results = await Promise.allSettled([
           api.get('/users/me'),
@@ -114,25 +117,33 @@ const PatientDashboard = () => {
         const [userRes, summaryRes, recordsRes, consultRes, prescRes] = results;
 
         if (userRes.status === 'fulfilled' && userRes.value.data) {
-          setUser(userRes.value.data);
-          localStorage.setItem('user', JSON.stringify(userRes.value.data));
+          const fetchedUser = userRes.value.data.data || userRes.value.data;
+          if (fetchedUser && fetchedUser.role) {
+            setUser(fetchedUser);
+            localStorage.setItem('user', JSON.stringify(fetchedUser));
+          }
         }
 
         if (summaryRes.status === 'fulfilled' && summaryRes.value.data) {
           setSummary(summaryRes.value.data);
         }
 
-        if (recordsRes.status === 'fulfilled' && recordsRes.value.data?.data) {
-          setRecords(recordsRes.value.data.data);
+        if (recordsRes.status === 'fulfilled' && recordsRes.value.data) {
+          const recData = Array.isArray(recordsRes.value.data) ? recordsRes.value.data : (recordsRes.value.data.data || []);
+          setRecords(recData);
         }
 
-        // Consultations returns a list now instead of just the latest
-        if (consultRes.status === 'fulfilled' && consultRes.value.data?.data?.length > 0) {
-          setConsultation(consultRes.value.data.data[0]);
+        if (consultRes.status === 'fulfilled' && consultRes.value.data) {
+          const cData = Array.isArray(consultRes.value.data) ? consultRes.value.data : (consultRes.value.data.data || []);
+          const completedConsultations = cData.filter(c => c.status === 'COMPLETED');
+          if (completedConsultations.length > 0) {
+            setConsultation(completedConsultations[0]);
+          }
         }
 
-        if (prescRes.status === 'fulfilled' && prescRes.value.data?.data) {
-          setPrescriptions(prescRes.value.data.data);
+        if (prescRes.status === 'fulfilled' && prescRes.value.data) {
+          const pData = Array.isArray(prescRes.value.data) ? prescRes.value.data : (prescRes.value.data.data || []);
+          setPrescriptions(pData);
         }
 
       } catch (err) {
@@ -199,6 +210,7 @@ const PatientDashboard = () => {
           </div>
         </GridRow>
 
+        <MedicalAssistantModal />
       </DashboardContainer>
     </DashboardLayout>
   );

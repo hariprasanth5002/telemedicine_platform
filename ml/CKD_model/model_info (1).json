@@ -1,0 +1,28 @@
+{
+    "disease": "Chronic Kidney Disease",
+    "algorithm": "Random Forest",
+    "model_type": "RandomForestClassifier",
+    "dataset": "kidney_disease.csv",
+    "dataset_records": 400,
+    "feature_count": 24,
+    "target": "classification",
+    "model_version": "1.0.0",
+    "random_state": 42,
+    "training_date": "2026-08-10",
+    "training_samples": 320,
+    "test_samples": 80,
+    "best_parameters": {
+        "model__n_estimators": 250,
+        "model__min_samples_split": 15,
+        "model__min_samples_leaf": 1,
+        "model__max_features": "log2",
+        "model__max_depth": 10,
+        "model__class_weight": "balanced"
+    },
+    "target_mapping": {
+        "ckd": 1,
+        "ckd\t": 1,
+        "notckd": 0
+    },
+    "medical_disclaimer": "Model outputs are not a medical diagnosis and the model has not been clinically validated."
+}

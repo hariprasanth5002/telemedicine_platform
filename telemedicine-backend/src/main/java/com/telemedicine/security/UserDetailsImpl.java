@@ -28,13 +28,23 @@ public class UserDetailsImpl implements UserDetails {
     public static UserDetailsImpl build(User user) {
         List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
 
-        // We can use either email or mobile as username. Default to email if present, else mobile.
-        String identifier = (user.getEmail() != null && !user.getEmail().isEmpty()) ? user.getEmail() : user.getMobile();
+        // Use email → mobile → patientId → mongoId as identifier (username)
+        // Patients registered offline may have no email/mobile at sync time
+        String identifier = null;
+        if (user.getEmail() != null && !user.getEmail().isEmpty()) {
+            identifier = user.getEmail();
+        } else if (user.getMobile() != null && !user.getMobile().isEmpty()) {
+            identifier = user.getMobile();
+        } else if (user.getPatientId() != null && !user.getPatientId().isEmpty()) {
+            identifier = user.getPatientId();
+        } else {
+            identifier = user.getId(); // last resort: MongoDB _id
+        }
 
         return new UserDetailsImpl(
                 user.getId(),
                 identifier,
-                user.getPassword(),
+                user.getPassword() != null ? user.getPassword() : "",
                 user.getRole(),
                 authorities);
     }

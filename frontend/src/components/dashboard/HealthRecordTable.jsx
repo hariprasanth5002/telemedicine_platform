@@ -112,10 +112,10 @@ const HealthRecordTable = ({ records, loading }) => {
             <tbody>
               {records.map((record, index) => (
                 <Tr key={index}>
-                  <Td style={{ fontWeight: 500 }}>{record.title}</Td>
-                  <Td>{new Date(record.createdDate).toLocaleDateString()}</Td>
-                  <Td>{new Date(record.lastUpdated).toLocaleDateString()}</Td>
-                  <Td>{record.updatedBy}</Td>
+                  <Td style={{ fontWeight: 500 }}>{record.title || record.category || 'Health Record'}</Td>
+                  <Td>{(record.createdDate || record.createdAt) ? new Date(record.createdDate || record.createdAt).toLocaleDateString() : 'Recent'}</Td>
+                  <Td>{(record.lastUpdated || record.updatedAt) ? new Date(record.lastUpdated || record.updatedAt).toLocaleDateString() : 'Recent'}</Td>
+                  <Td>{record.updatedBy || record.uploaderName || record.doctorId || 'Patient'}</Td>
                   <Td align="center">
                     <ActionButton title="View Record">
                       <Eye size={18} />

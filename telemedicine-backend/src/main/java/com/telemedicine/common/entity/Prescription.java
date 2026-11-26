@@ -32,6 +32,10 @@ public class Prescription {
     private String notes;
     private String status; // ISSUED, PENDING_DISPENSE, DISPENSED
 
+    // Resolved display fields
+    private String patientName;
+    private String displayPatientId;
+
     @CreatedDate
     private Date createdAt;
 

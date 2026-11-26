@@ -26,6 +26,9 @@ public class PharmacyService {
     @Autowired
     private NotificationService notificationService;
 
+    @Autowired
+    private UserRepository userRepository;
+
     public ApiResponse<List<PharmacyInventory>> getInventory(String pharmacyId) {
         return ApiResponse.<List<PharmacyInventory>>builder()
                 .success(true)
@@ -40,10 +43,26 @@ public class PharmacyService {
     }
 
     public ApiResponse<List<Prescription>> getPendingPrescriptions() {
+        List<Prescription> list = prescriptionRepository.findByStatus("ISSUED");
+        for (Prescription p : list) {
+            populatePatientDetails(p);
+        }
         return ApiResponse.<List<Prescription>>builder()
                 .success(true)
-                .data(prescriptionRepository.findByStatus("ISSUED"))
+                .data(list)
                 .build();
+    }
+
+    private void populatePatientDetails(Prescription p) {
+        if (p == null || p.getPatientId() == null) return;
+        User user = userRepository.findById(p.getPatientId())
+                .orElseGet(() -> userRepository.findByPatientId(p.getPatientId()).orElse(null));
+        if (user != null) {
+            p.setPatientName(user.getFullName());
+            p.setDisplayPatientId(user.getPatientId() != null && !user.getPatientId().isBlank() ? user.getPatientId() : user.getId());
+        } else {
+            p.setDisplayPatientId(p.getPatientId());
+        }
     }
 
     public ApiResponse<Invoice> dispensePrescription(String prescriptionId, String pharmacyId) {

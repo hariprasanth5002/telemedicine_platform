@@ -82,6 +82,40 @@ const Checkmark = styled('span')(({ active }) => ({
 }));
 
 const PrescriptionTable = ({ prescriptions, loading }) => {
+  // Safely flatten medicines array from Prescription objects
+  const allMedicines = [];
+  if (Array.isArray(prescriptions)) {
+    prescriptions.forEach(p => {
+      if (p && Array.isArray(p.medicines)) {
+        p.medicines.forEach(m => {
+          allMedicines.push({
+            medicineName: m.brandName || m.genericName || m.medicineName || m.name || 'Medicine',
+            dosage: m.dosage || m.strength || '-',
+            morning: m.morning || false,
+            afternoon: m.afternoon || false,
+            night: m.night || false,
+            duration: m.durationDays ? `${m.durationDays} days` : (m.duration || '-'),
+            status: p.status || 'ISSUED',
+            prescribedBy: p.doctorSignature || p.doctorName || 'Doctor',
+            issuedDate: p.prescriptionDate || p.createdAt ? new Date(p.prescriptionDate || p.createdAt).toLocaleDateString() : 'Recent',
+          });
+        });
+      } else if (p && (p.medicineName || p.name || p.brandName || p.genericName)) {
+        allMedicines.push({
+          medicineName: p.brandName || p.genericName || p.medicineName || p.name,
+          dosage: p.dosage || p.strength || '-',
+          morning: p.morning || false,
+          afternoon: p.afternoon || false,
+          night: p.night || false,
+          duration: p.duration || (p.durationDays ? `${p.durationDays} days` : '-'),
+          status: p.status || 'ISSUED',
+          prescribedBy: p.doctorSignature || p.doctorName || 'Doctor',
+          issuedDate: p.prescriptionDate || p.createdAt ? new Date(p.prescriptionDate || p.createdAt).toLocaleDateString() : 'Recent',
+        });
+      }
+    });
+  }
+
   return (
     <TableContainer>
       <Header>
@@ -95,7 +129,7 @@ const PrescriptionTable = ({ prescriptions, loading }) => {
         <div style={{ padding: theme.spacing.lg }}>
           <TableSkeleton rows={3} />
         </div>
-      ) : prescriptions && prescriptions.length > 0 ? (
+      ) : allMedicines.length > 0 ? (
         <TableWrapper>
           <Table>
             <thead>
@@ -112,7 +146,7 @@ const PrescriptionTable = ({ prescriptions, loading }) => {
               </tr>
             </thead>
             <tbody>
-              {prescriptions.map((med, index) => (
+              {allMedicines.map((med, index) => (
                 <Tr key={index}>
                   <Td style={{ fontWeight: 600, color: theme.colors.primary.dark }}>{med.medicineName}</Td>
                   <Td>{med.dosage}</Td>
@@ -121,12 +155,12 @@ const PrescriptionTable = ({ prescriptions, loading }) => {
                   <Td align="center"><Checkmark active={med.night ? 1 : 0}>{med.night ? '✓' : '-'}</Checkmark></Td>
                   <Td>{med.duration}</Td>
                   <Td>
-                    <StatusBadge active={med.status === 'Active' ? 1 : 0}>
+                    <StatusBadge active={med.status === 'Active' || med.status === 'ISSUED' ? 1 : 0}>
                       {med.status}
                     </StatusBadge>
                   </Td>
                   <Td>{med.prescribedBy}</Td>
-                  <Td>{new Date(med.issuedDate).toLocaleDateString()}</Td>
+                  <Td>{med.issuedDate}</Td>
                 </Tr>
               ))}
             </tbody>

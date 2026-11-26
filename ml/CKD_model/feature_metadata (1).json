@@ -1,0 +1,193 @@
+{
+    "age": {
+        "feature_name": "age",
+        "data_type": "numeric",
+        "clinical_meaning": "Patient age",
+        "unit": "years"
+    },
+    "bp": {
+        "feature_name": "bp",
+        "data_type": "numeric",
+        "clinical_meaning": "Blood pressure",
+        "unit": "mmHg"
+    },
+    "sg": {
+        "feature_name": "sg",
+        "data_type": "numeric",
+        "clinical_meaning": "Urine specific gravity",
+        "unit": "specific gravity"
+    },
+    "al": {
+        "feature_name": "al",
+        "data_type": "numeric",
+        "clinical_meaning": "Urine albumin",
+        "unit": "ordinal level, dataset encoded"
+    },
+    "su": {
+        "feature_name": "su",
+        "data_type": "numeric",
+        "clinical_meaning": "Urine sugar",
+        "unit": "ordinal level, dataset encoded"
+    },
+    "rbc": {
+        "feature_name": "rbc",
+        "data_type": "categorical",
+        "clinical_meaning": "Red blood cells in urine",
+        "unit": "category",
+        "allowed_values": [
+            "normal",
+            "abnormal"
+        ]
+    },
+    "pc": {
+        "feature_name": "pc",
+        "data_type": "categorical",
+        "clinical_meaning": "Pus cell appearance",
+        "unit": "category",
+        "allowed_values": [
+            "normal",
+            "abnormal"
+        ]
+    },
+    "pcc": {
+        "feature_name": "pcc",
+        "data_type": "categorical",
+        "clinical_meaning": "Pus cell clumps",
+        "unit": "category",
+        "allowed_values": [
+            "notpresent",
+            "present"
+        ]
+    },
+    "ba": {
+        "feature_name": "ba",
+        "data_type": "categorical",
+        "clinical_meaning": "Bacteria in urine",
+        "unit": "category",
+        "allowed_values": [
+            "notpresent",
+            "present"
+        ]
+    },
+    "bgr": {
+        "feature_name": "bgr",
+        "data_type": "numeric",
+        "clinical_meaning": "Blood glucose random",
+        "unit": "mg/dL"
+    },
+    "bu": {
+        "feature_name": "bu",
+        "data_type": "numeric",
+        "clinical_meaning": "Blood urea",
+        "unit": "mg/dL"
+    },
+    "sc": {
+        "feature_name": "sc",
+        "data_type": "numeric",
+        "clinical_meaning": "Serum creatinine",
+        "unit": "mg/dL"
+    },
+    "sod": {
+        "feature_name": "sod",
+        "data_type": "numeric",
+        "clinical_meaning": "Serum sodium",
+        "unit": "mEq/L"
+    },
+    "pot": {
+        "feature_name": "pot",
+        "data_type": "numeric",
+        "clinical_meaning": "Serum potassium",
+        "unit": "mEq/L"
+    },
+    "hemo": {
+        "feature_name": "hemo",
+        "data_type": "numeric",
+        "clinical_meaning": "Hemoglobin",
+        "unit": "g/dL"
+    },
+    "pcv": {
+        "feature_name": "pcv",
+        "data_type": "numeric",
+        "clinical_meaning": "Packed cell volume",
+        "unit": "%"
+    },
+    "wc": {
+        "feature_name": "wc",
+        "data_type": "numeric",
+        "clinical_meaning": "White blood cell count",
+        "unit": "cells/cubic mm"
+    },
+    "rc": {
+        "feature_name": "rc",
+        "data_type": "numeric",
+        "clinical_meaning": "Red blood cell count",
+        "unit": "million/cubic mm"
+    },
+    "htn": {
+        "feature_name": "htn",
+        "data_type": "categorical",
+        "clinical_meaning": "Hypertension status",
+        "unit": "category",
+        "allowed_values": [
+            "yes",
+            "no"
+        ]
+    },
+    "dm": {
+        "feature_name": "dm",
+        "data_type": "categorical",
+        "clinical_meaning": "Diabetes mellitus status",
+        "unit": "category",
+        "allowed_values": [
+            "yes",
+            "no"
+        ]
+    },
+    "cad": {
+        "feature_name": "cad",
+        "data_type": "categorical",
+        "clinical_meaning": "Coronary artery disease status",
+        "unit": "category",
+        "allowed_values": [
+            "yes",
+            "no"
+        ]
+    },
+    "appet": {
+        "feature_name": "appet",
+        "data_type": "categorical",
+        "clinical_meaning": "Appetite status",
+        "unit": "category",
+        "allowed_values": [
+            "good",
+            "poor"
+        ]
+    },
+    "pe": {
+        "feature_name": "pe",
+        "data_type": "categorical",
+        "clinical_meaning": "Pedal edema status",
+        "unit": "category",
+        "allowed_values": [
+            "yes",
+            "no"
+        ]
+    },
+    "ane": {
+        "feature_name": "ane",
+        "data_type": "categorical",
+        "clinical_meaning": "Anemia status",
+        "unit": "category",
+        "allowed_values": [
+            "yes",
+            "no"
+        ]
+    },
+    "preprocessing": {
+        "numerical_imputation": "median",
+        "categorical_imputation": "most_frequent",
+        "categorical_encoding": "OneHotEncoder(handle_unknown='ignore')",
+        "scaling": "none",
+        "id_used": false
+    }
+}

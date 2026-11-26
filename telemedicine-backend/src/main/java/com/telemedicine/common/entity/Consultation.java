@@ -35,6 +35,7 @@ public class Consultation {
     private Integer pulse;
     private Double oxygenSaturation;
     private Double temperature;
+    private Double sugar;           // Blood glucose mg/dL
 
     // === CLINICAL FINDINGS ===
     private List<String> chiefComplaints;
@@ -57,6 +58,12 @@ public class Consultation {
     private String followUpRemarks;
 
     private String status; // IN_PROGRESS, COMPLETED, CANCELLED
+
+    // === DISPLAY / HELPER FIELDS ===
+    private String doctorName;
+    private String diagnosis;
+    private String doctorNotes;
+    private String prescriptionSummary;
 
     @CreatedDate
     private Date createdAt;
