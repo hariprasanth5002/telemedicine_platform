@@ -103,9 +103,9 @@ const HealthRecordTable = ({ records, loading }) => {
             <thead>
               <tr>
                 <Th>Record Title</Th>
-                <Th>Created Date</Th>
-                <Th>Last Updated</Th>
-                <Th>Updated By</Th>
+                <Th>Recorded Date</Th>
+                <Th>Vitals</Th>
+                <Th>Source</Th>
                 <Th align="center">Action</Th>
               </tr>
             </thead>
@@ -113,9 +113,15 @@ const HealthRecordTable = ({ records, loading }) => {
               {records.map((record, index) => (
                 <Tr key={index}>
                   <Td style={{ fontWeight: 500 }}>{record.title || record.category || 'Health Record'}</Td>
-                  <Td>{(record.createdDate || record.createdAt) ? new Date(record.createdDate || record.createdAt).toLocaleDateString() : 'Recent'}</Td>
-                  <Td>{(record.lastUpdated || record.updatedAt) ? new Date(record.lastUpdated || record.updatedAt).toLocaleDateString() : 'Recent'}</Td>
-                  <Td>{record.updatedBy || record.uploaderName || record.doctorId || 'Patient'}</Td>
+                  <Td>{(record.recordDate || record.createdDate || record.createdAt) ? new Date(record.recordDate || record.createdDate || record.createdAt).toLocaleString() : 'Recent'}</Td>
+                  <Td>{record.type === 'WEARABLE_VITAL' ? [
+                    record.vitals?.pulse != null ? 'HR ' + record.vitals.pulse + ' bpm' : null,
+                    record.vitals?.oxygenSaturation != null ? 'SpO₂ ' + record.vitals.oxygenSaturation + '%' : null,
+                    record.vitals?.temperature != null ? 'Temp ' + Number(record.vitals.temperature).toFixed(1) + '°F' : null,
+                    record.vitals?.respiratoryRate != null ? 'RR ' + record.vitals.respiratoryRate : null,
+                    record.vitals?.steps != null ? 'Steps ' + record.vitals.steps : null,
+                  ].filter(Boolean).join(' · ') || 'Wearable sample' : '—'}</Td>
+                  <Td>{record.source === 'WEARABLE_GATEWAY' ? (record.uploaderName || 'Wearable Gateway') : (record.updatedBy || record.uploaderName || record.doctorId || 'Patient')}</Td>
                   <Td align="center">
                     <ActionButton title="View Record">
                       <Eye size={18} />
