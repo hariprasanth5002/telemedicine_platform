@@ -129,6 +129,7 @@ const PatientHealthRecords = () => {
 
   const [record, setRecord] = useState(null);
   const [wearableRecords, setWearableRecords] = useState([]);
+  const [showAllWearable, setShowAllWearable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [weightSaving, setWeightSaving] = useState(false);
   const [weightError, setWeightError] = useState('');
@@ -180,6 +181,8 @@ const PatientHealthRecords = () => {
   };
 
   const v = record?.vitals || {};
+  const sortedWearableRecords = [...wearableRecords].sort((a, b) => new Date(b.recordDate || b.createdAt || 0) - new Date(a.recordDate || a.createdAt || 0));
+  const visibleWearableRecords = showAllWearable ? sortedWearableRecords : sortedWearableRecords.slice(0, 5);
 
   /* ── BMI derived from stored height + weight ── */
   const bmi = v.height && v.weight && v.height > 0
@@ -247,13 +250,10 @@ const PatientHealthRecords = () => {
         <Section title="Clinical Vitals" icon={Heart} color="#e11d48">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
             <VitalCard icon={Heart} label="Blood Pressure" value={v.bloodPressure} unit="mmHg" color="#e11d48" />
-            <VitalCard icon={Activity} label="Pulse" value={v.pulse} unit="bpm" color="#d97706" />
-            <VitalCard icon={Wind} label="SpO2" value={v.oxygenSaturation} unit="%" color="#0891b2" />
-            <VitalCard icon={Thermometer} label="Temperature" value={v.temperature} unit="°F" color="#ea580c" />
             <VitalCard icon={FlaskConical} label="Blood Sugar" value={v.sugar} unit="mg/dL" color="#7c3aed" />
           </div>
           <p style={{ margin: '12px 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
-            🔒 Clinical vitals are recorded exclusively by your doctor or health worker.
+            🔒 Blood pressure and blood sugar are recorded by your doctor or health worker. Current pulse, SpO₂ and temperature readings are shown in Wearable Monitoring History.
           </p>
         </Section>
 
@@ -272,7 +272,7 @@ const PatientHealthRecords = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {[...wearableRecords].sort((a, b) => new Date(b.recordDate || b.createdAt || 0) - new Date(a.recordDate || a.createdAt || 0)).map(sample => (
+                  {visibleWearableRecords.map(sample => (
                     <tr key={sample.id} style={{ borderBottom: '1px solid #eef2f7' }}>
                       <td style={{ padding: '10px 9px', whiteSpace: 'nowrap' }}>{sample.recordDate ? new Date(sample.recordDate).toLocaleString() : '—'}</td>
                       <td style={{ padding: '10px 9px' }}>{sample.vitals?.pulse != null ? sample.vitals.pulse + ' bpm' : '—'}</td>
@@ -284,6 +284,16 @@ const PatientHealthRecords = () => {
                   ))}
                 </tbody>
               </table>
+              {sortedWearableRecords.length > 5 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 12 }}>
+                  <span style={{ color: '#64748b', fontSize: '0.8rem' }}>
+                    Showing {visibleWearableRecords.length} of {sortedWearableRecords.length} readings · Latest first
+                  </span>
+                  <button type="button" onClick={() => setShowAllWearable(value => !value)} style={{ border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', color: '#0057a0', padding: '8px 13px', fontWeight: 600, cursor: 'pointer' }}>
+                    {showAllWearable ? 'Show latest 5' : 'View all readings'}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </Section>
