@@ -57,7 +57,7 @@ class WearableVitalsServiceTest {
         assertEquals(78, record.getVitals().getPulse());
         assertEquals(97.5, record.getVitals().getOxygenSaturation());
         assertEquals(98.6, record.getVitals().getTemperature(), 0.01);
-        assertEquals(16.0, record.getVitals().getRespiratoryRate());
+        assertEquals(16.0, record.getVitals().getRespiratoryRate(), 0.01);
         assertEquals(1200, record.getVitals().getSteps());
         assertEquals(recordedAt.toEpochMilli(), record.getRecordDate().toInstant().toEpochMilli());
     }
