@@ -12,6 +12,7 @@ import HealthWorkerRegistration from '../pages/auth/HealthWorkerRegistration';
 import PharmacyRegistration from '../pages/auth/PharmacyRegistration';
 
 import PatientDashboard from '../pages/patient/PatientDashboard';
+import PatientWearables from '../pages/patient/PatientWearables';
 import PatientConsultations from '../pages/patient/PatientConsultations';
 import PatientHealthRecords from '../pages/patient/PatientHealthRecords';
 import PatientDoctorDiscovery from '../pages/patient/PatientDoctorDiscovery';
@@ -61,6 +62,7 @@ const AppRouter = () => (
 
     {/* ── Patient ── */}
     <Route path="/patient/dashboard"      element={<P role="PATIENT"><PatientDashboard /></P>} />
+    <Route path="/patient/wearables"       element={<P role="PATIENT"><PatientWearables /></P>} />
     <Route path="/patient/consultations"  element={<P role="PATIENT"><PatientConsultations /></P>} />
     <Route path="/patient/health-records" element={<P role="PATIENT"><PatientHealthRecords /></P>} />
     <Route path="/patient/prescriptions"  element={<P role="PATIENT"><PatientPrescriptions /></P>} />
