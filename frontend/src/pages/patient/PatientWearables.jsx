@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, ArrowLeft, Battery, Footprints, HeartPulse, RefreshCw, Thermometer, Wind, Watch, Wifi } from 'lucide-react';
+import { Activity, ArrowLeft, Battery, Footprints, HeartPulse, RefreshCw, Thermometer, Wind, Watch, Wifi, X } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import WearablePairingCard from '../../components/wearable/WearablePairingCard';
 import api from '../../services/api';
@@ -28,9 +28,8 @@ export default function PatientWearables() {
       const allDevices = (d.data?.data || []).sort((x,y) => new Date(y.pairedAt || 0) - new Date(x.pairedAt || 0));
       const activeDevices = allDevices.filter(x => x.paired && x.status !== 'INACTIVE');
       const newestDevice = activeDevices[0] || null;
-      const deviceRows = newestDevice ? latestRows.filter(x => x.deviceId === newestDevice.deviceId) : [];
-      setLatest(deviceRows[0] || null);
-      setHistory(newestDevice ? rows.filter(x => x.deviceId === newestDevice.deviceId) : []);
+      setLatest(latestRows[0] || null);
+      setHistory(rows);
       setDevices(allDevices);
       setUpdated(new Date());
     } catch(e) { setError(e.response?.data?.message || 'Could not load vital readings. Make sure the backend is updated and the gateway has uploaded readings.'); }
@@ -38,7 +37,7 @@ export default function PatientWearables() {
   },[]);
   useEffect(()=>{api.get('/users/me').then(r=>setUser(r.data?.data||r.data)).catch(()=>{});load();const t=setInterval(load,5000);return()=>clearInterval(t)},[load]);
   const values = latest || {};
-  const primaryDevice = devices[0] || null;
+  const primaryDevice = devices.find(device => device.paired && device.status !== 'INACTIVE') || null;
   // A fresh uploaded reading is the source of truth for receiving status.
   // The device connectionStatus field can be stale if monitoring was restarted.
   const lastReadingTime = values.recordedAt || values.timestamp || values.createdAt || null;
@@ -59,15 +58,20 @@ export default function PatientWearables() {
     <WearablePairingCard/>
     <section style={card}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-        <div><h2 style={{margin:0,fontSize:19,color:"#173b32"}}>My connected devices</h2><p style={{margin:"5px 0 0",fontSize:13,color:"#64748b"}}>One Android gateway is used for this patient account.</p></div>
+        <div><h2 style={{margin:0,fontSize:19,color:"#173b32"}}>My connected devices</h2><p style={{margin:"5px 0 0",fontSize:13,color:"#64748b"}}>Connect and manage multiple Android gateways for this patient account.</p></div>
         <span style={{fontSize:13,color:"#64748b"}}>{devices.filter(device => device.paired && device.status !== 'INACTIVE').length + ' connected gateway' + (devices.filter(device => device.paired && device.status !== 'INACTIVE').length === 1 ? '' : 's')}</span>
       </div>
       {devices.length===0?<p style={{color:"#64748b"}}>No gateway registered yet. Generate a pairing QR to connect your Android gateway.</p>:
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:12,marginTop:14}}>
           {devices.map(device=><div key={device.deviceId} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:14}}>
-            <div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired && device.status !== 'INACTIVE'?"#15803d":device.status === 'INACTIVE'?"#b91c1c":"#64748b"}}>{!device.paired || device.status === 'INACTIVE' ? 'Removed' : receiving && device.deviceId === primaryDevice?.deviceId ? 'Receiving' : device.connectionStatus === 'RECEIVING' && device.deviceId === primaryDevice?.deviceId ? 'Waiting for fresh readings' : (device.deviceId === primaryDevice?.deviceId ? deviceStatus : (device.connectionStatus || device.status || 'Paired'))}</span></div>
+            <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired && device.status !== 'INACTIVE'?"#15803d":device.status === 'INACTIVE'?"#b91c1c":"#64748b"}}>{!device.paired || device.status === 'INACTIVE' ? 'Removed' : (device.connectionStatus || 'Paired')}</span></div>
             <div style={{fontSize:12,color:"#64748b",marginTop:7,wordBreak:"break-all"}}>Device ID: {device.deviceId}</div>
             <div style={{fontSize:12,color:"#64748b",marginTop:5}}>Paired: {device.pairedAt?new Date(device.pairedAt).toLocaleString():"—"}{device.deactivatedAt ? ' · Removed: '+new Date(device.deactivatedAt).toLocaleString() : ''}</div>
+            {device.paired && device.status !== 'INACTIVE' && <button type="button" onClick={async()=>{
+              if (!window.confirm('Remove this gateway? Other connected gateways and all historical readings will remain available.')) return;
+              try { await api.delete('/wearable/devices/' + encodeURIComponent(device.deviceId)); await load(); }
+              catch (e) { setError(e.response?.data?.message || 'Could not remove this gateway.'); }
+            }} style={{marginTop:12,border:'1px solid #fecaca',background:'#fff',color:'#b91c1c',borderRadius:8,padding:'7px 10px',display:'inline-flex',alignItems:'center',gap:6,cursor:'pointer'}}><X size={14}/> Remove gateway</button>}
           </div>)}
         </div>}
     </section>
