@@ -126,6 +126,21 @@ public class WearablePairingService {
                 .build();
     }
 
+    public java.util.List<WearablePairingStatusResponse> getPatientDevices(String authenticatedUserId) {
+        Query query = new Query(Criteria.where("patientUserId").is(authenticatedUserId))
+                .with(Sort.by(Sort.Direction.DESC, "pairedAt"));
+        return mongoTemplate.find(query, WearableDevice.class).stream()
+                .map(device -> WearablePairingStatusResponse.builder()
+                        .paired(device.isActive())
+                        .deviceId(device.getId())
+                        .patientId(device.getPatientId())
+                        .deviceName(device.getDeviceName())
+                        .pairedAt(device.getPairedAt())
+                        .status(device.isActive() ? "PAIRED" : "INACTIVE")
+                        .build())
+                .toList();
+    }
+
     public WearablePairingStatusResponse getPairingStatus(String authenticatedUserId) {
         Query query = new Query(Criteria.where("patientUserId").is(authenticatedUserId)
                 .and("active").is(true)).with(Sort.by(Sort.Direction.DESC, "pairedAt")).limit(1);
