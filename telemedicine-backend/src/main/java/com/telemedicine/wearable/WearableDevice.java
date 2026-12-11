@@ -19,4 +19,5 @@ public class WearableDevice {
     private Instant pairedAt;
     private Instant lastSeenAt;
     private boolean active;
+    private Instant deactivatedAt;
 }
