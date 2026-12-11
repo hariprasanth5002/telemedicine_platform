@@ -248,6 +248,7 @@ const TopNavbar = ({ user }) => {
     navItems = [
       { name: 'Dashboard',      path: '/patient/dashboard'     },
       { name: 'Health Records', path: '/patient/health-records' },
+      { name: 'Wearables',      path: '/patient/wearables' },
       { name: 'Appointments',   path: '/patient/appointments'   },
       { name: 'Consultations',  path: '/patient/consultations'  },
       { name: 'Prescriptions',  path: '/patient/prescriptions'  },
