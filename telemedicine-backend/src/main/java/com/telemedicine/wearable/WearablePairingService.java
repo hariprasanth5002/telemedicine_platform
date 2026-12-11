@@ -8,6 +8,7 @@ import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -111,6 +112,23 @@ public class WearablePairingService {
         mongoTemplate.save(device);
 
         return WearablePairResponse.builder()
+                .deviceId(device.getId())
+                .patientId(device.getPatientId())
+                .deviceName(device.getDeviceName())
+                .pairedAt(device.getPairedAt())
+                .status("PAIRED")
+                .build();
+    }
+
+    public WearablePairingStatusResponse getPairingStatus(String authenticatedUserId) {
+        Query query = new Query(Criteria.where("patientUserId").is(authenticatedUserId)
+                .and("active").is(true)).with(Sort.by(Sort.Direction.DESC, "pairedAt")).limit(1);
+        WearableDevice device = mongoTemplate.findOne(query, WearableDevice.class);
+        if (device == null) {
+            return WearablePairingStatusResponse.builder().paired(false).status("NOT_PAIRED").build();
+        }
+        return WearablePairingStatusResponse.builder()
+                .paired(true)
                 .deviceId(device.getId())
                 .patientId(device.getPatientId())
                 .deviceName(device.getDeviceName())
