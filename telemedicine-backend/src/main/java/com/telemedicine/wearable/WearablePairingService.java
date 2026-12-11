@@ -104,12 +104,7 @@ public class WearablePairingService {
         SECURE_RANDOM.nextBytes(credentialBytes);
         String deviceCredential = Base64.getUrlEncoder().withoutPadding().encodeToString(credentialBytes);
 
-        // Keep only one active gateway for each patient account.
-        Query activeDevices = new Query(Criteria.where("patientUserId").is(redeemed.getPatientUserId())
-                .and("active").is(true));
-        mongoTemplate.updateMulti(activeDevices,
-                new Update().set("active", false).set("deactivatedAt", now),
-                WearableDevice.class);
+        // Multiple gateways may remain active for the same patient account.
 
         WearableDevice device = WearableDevice.builder()
                 .id(UUID.randomUUID().toString())
