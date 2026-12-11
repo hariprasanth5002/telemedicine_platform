@@ -25,6 +25,8 @@ public class WearableVitalsService {
                 .and("active").is(true)), WearableDevice.class);
         if (device == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or inactive device credential");
         Instant now = Instant.now();
+        device.setLastSeenAt(now);
+        mongo.save(device);
         List<VitalReading> saved = request.getReadings().stream().map(r -> {
             if (r.getRecordedAt().isAfter(now.plusSeconds(60)) || r.getRecordedAt().isBefore(now.minus(1, ChronoUnit.DAYS)))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reading timestamp is outside the accepted window");
