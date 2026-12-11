@@ -89,6 +89,40 @@ class WearableVitalsServiceTest {
         verify(mongo).save(any(HealthRecord.class));
     }
 
+    @Test
+    void rejectsInactiveOrUnknownGatewayCredential() {
+        when(mongo.findOne(any(Query.class), eq(WearableDevice.class))).thenReturn(null);
+        var error = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.ingest("invalid-secret", batch("reading-invalid", Instant.now())));
+        assertEquals(401, error.getStatusCode().value());
+        verify(mongo, never()).save(any(VitalReading.class));
+        verify(mongo, never()).save(any(HealthRecord.class));
+    }
+
+    @Test
+    void rejectsReadingOutsideAcceptedThirtyDayWindow() {
+        var error = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.ingest("device-secret", batch("reading-old", Instant.now().minusSeconds(31L * 24 * 60 * 60))));
+        assertEquals(400, error.getStatusCode().value());
+        verify(mongo, never()).save(any(VitalReading.class));
+        verify(mongo, never()).save(any(HealthRecord.class));
+    }
+
+    @Test
+    void rejectsReadingIdOwnedByAnotherDevice() {
+        VitalReading otherDeviceReading = VitalReading.builder()
+                .id("reading-collision")
+                .deviceId("different-device")
+                .recordedAt(Instant.now().minusSeconds(3))
+                .build();
+        when(mongo.findById("reading-collision", VitalReading.class)).thenReturn(otherDeviceReading);
+
+        var error = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.ingest("device-secret", batch("reading-collision", Instant.now().minusSeconds(3))));
+        assertEquals(409, error.getStatusCode().value());
+        verify(mongo, never()).save(any(HealthRecord.class));
+    }
+
     private VitalBatchRequest batch(String readingId, Instant recordedAt) {
         VitalBatchRequest.Reading reading = new VitalBatchRequest.Reading();
         reading.setReadingId(readingId);
