@@ -13,6 +13,7 @@ public class VitalBatchRequest {
 
     @Data
     public static class Reading {
+        @NotBlank private String readingId;
         @NotNull private Instant recordedAt;
         @DecimalMin("25.0") @DecimalMax("240.0") private Double heartRate;
         @DecimalMin("50.0") @DecimalMax("100.0") private Double spo2;
