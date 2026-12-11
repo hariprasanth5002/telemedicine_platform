@@ -36,6 +36,19 @@ export default function WearablePairingCard() {
   }, [expiresAt]);
 
   useEffect(() => {
+    let active = true;
+    api.get('/wearable/pairing-status')
+      .then((response) => {
+        const status = response.data?.data;
+        if (active && status?.paired) setPairedDevice(status);
+      })
+      .catch(() => {
+        // Pairing status is optional during initial dashboard load.
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (!token || pairedDevice) return undefined;
     let active = true;
     const checkStatus = async () => {
