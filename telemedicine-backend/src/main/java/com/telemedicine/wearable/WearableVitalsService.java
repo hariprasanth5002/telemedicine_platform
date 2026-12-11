@@ -28,9 +28,16 @@ public class WearableVitalsService {
         device.setLastSeenAt(now);
         mongo.save(device);
         List<VitalReading> saved = request.getReadings().stream().map(r -> {
-            if (r.getRecordedAt().isAfter(now.plusSeconds(60)) || r.getRecordedAt().isBefore(now.minus(1, ChronoUnit.DAYS)))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reading timestamp is outside the accepted window");
-            return mongo.save(VitalReading.builder().id(UUID.randomUUID().toString())
+            // Offline readings may be uploaded later; retain their original recordedAt timestamp.
+            if (r.getRecordedAt().isAfter(now.plusSeconds(60)) || r.getRecordedAt().isBefore(now.minus(30, ChronoUnit.DAYS)))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reading timestamp is outside the accepted 30-day window");
+            VitalReading existing = mongo.findById(r.getReadingId(), VitalReading.class);
+            if (existing != null) {
+                if (!device.getId().equals(existing.getDeviceId()))
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Reading ID is already associated with another device");
+                return existing; // Idempotent retry: acknowledge without creating a duplicate.
+            }
+            return mongo.save(VitalReading.builder().id(r.getReadingId())
                     .patientUserId(device.getPatientUserId()).patientId(device.getPatientId())
                     .deviceId(device.getId()).recordedAt(r.getRecordedAt())
                     .heartRate(r.getHeartRate()).spo2(r.getSpo2()).temperatureC(r.getTemperatureC())
