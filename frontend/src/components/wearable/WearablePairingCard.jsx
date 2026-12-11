@@ -35,6 +35,30 @@ export default function WearablePairingCard() {
     return () => window.clearInterval(timer);
   }, [expiresAt]);
 
+  useEffect(() => {
+    if (!token || pairedDevice) return undefined;
+    let active = true;
+    const checkStatus = async () => {
+      try {
+        const response = await api.get('/wearable/pairing-status');
+        const status = response.data?.data;
+        if (active && status?.paired) {
+          setPairedDevice(status);
+          setToken('');
+          setExpiresAt(null);
+        }
+      } catch {
+        // A status check can fail transiently; the next poll retries.
+      }
+    };
+    checkStatus();
+    const timer = window.setInterval(checkStatus, 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [token, pairedDevice]);
+
   const generateQr = async () => {
     setLoading(true);
     setError('');
