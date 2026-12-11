@@ -12,7 +12,7 @@ import QuickServiceCard from '../../components/dashboard/QuickServiceCard';
 import { Stethoscope, Activity, UserPlus, ShoppingBag, Phone, MapPin } from 'lucide-react';
 import api from '../../services/api';
 import MedicalAssistantModal from '../../components/ai/MedicalAssistantModal';
-import WearablePairingCard from '../../components/wearable/WearablePairingCard';
+import { Watch, ChevronRight } from 'lucide-react';
 
 const DashboardContainer = styled('div')({
   padding: theme.spacing.xl,
@@ -164,7 +164,9 @@ const PatientDashboard = () => {
         {/* Welcome Banner */}
         <WelcomeCard summary={summary} user={user} loading={loading} />
 
-        <WearablePairingCard />
+        <button type="button" onClick={() => navigate('/patient/wearables')} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:16,width:'100%',padding:'20px 22px',border:'1px solid #dce9e4',borderRadius:16,background:'#fff',cursor:'pointer',textAlign:'left',boxShadow:'0 3px 14px rgba(15,23,42,.04)'}}>
+          <span style={{display:'flex',alignItems:'center',gap:14}}><span style={{width:46,height:46,borderRadius:13,background:'#e8f3ef',color:'#176b57',display:'grid',placeItems:'center'}}><Watch size={24}/></span><span><strong style={{display:'block',fontSize:18,color:'#172b26'}}>Wearable Management</strong><span style={{display:'block',fontSize:13,color:'#64748b',marginTop:4}}>Pair your Android gateway and monitor vital readings.</span></span></span><ChevronRight color="#176b57"/>
+        </button>
 
         {/* Services Carousel */}
         <section aria-label="Available healthcare services">
