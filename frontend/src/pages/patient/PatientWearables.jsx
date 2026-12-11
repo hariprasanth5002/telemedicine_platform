@@ -35,8 +35,14 @@ export default function PatientWearables() {
   useEffect(()=>{api.get('/users/me').then(r=>setUser(r.data?.data||r.data)).catch(()=>{});load();const t=setInterval(load,5000);return()=>clearInterval(t)},[load]);
   const values = latest || {};
   const primaryDevice = devices[0] || null;
-  const receiving = primaryDevice?.connectionStatus === 'RECEIVING';
-  const deviceStatus = !primaryDevice ? 'No device' : primaryDevice.connectionStatus === 'RECEIVING' ? 'Receiving' : primaryDevice.connectionStatus === 'STOPPED_RECEIVING' ? 'Stopped receiving' : primaryDevice.connectionStatus === 'WAITING' ? 'Waiting for data' : 'Inactive';
+  // A fresh uploaded reading is the source of truth for receiving status.
+  // The device connectionStatus field can be stale if monitoring was restarted.
+  const lastReadingTime = values.recordedAt || values.timestamp || values.createdAt ||
+    primaryDevice?.lastSeenAt || primaryDevice?.lastReadingAt || null;
+  const lastReadingMs = lastReadingTime ? new Date(lastReadingTime).getTime() : NaN;
+  const receiving = Number.isFinite(lastReadingMs) && (Date.now() - lastReadingMs) <= 30000;
+  const deviceStatus = !primaryDevice ? 'No device' : receiving ? 'Receiving' :
+    lastReadingMs ? 'Not receiving' : 'Waiting for data';
   const metrics = [
     {icon:HeartPulse,label:'Heart Rate',value:fmt(values.heartRate),unit:'bpm',color:'#dc5555',note:'Latest gateway reading'},
     {icon:Activity,label:'Blood Oxygen (SpO₂)',value:fmt(values.spo2),unit:'%',color:'#15966b',note:'Latest gateway reading'},
@@ -56,7 +62,7 @@ export default function PatientWearables() {
       {devices.length===0?<p style={{color:"#64748b"}}>No devices registered yet. Scan a pairing QR to add your first device.</p>:
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:12,marginTop:14}}>
           {devices.map(device=><div key={device.deviceId} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:14}}>
-            <div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired?"#15803d":"#64748b"}}>{device.connectionStatus || device.status}</span></div>
+            <div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired?"#15803d":"#64748b"}}>{receiving && device.deviceId === primaryDevice?.deviceId ? 'Receiving' : device.connectionStatus === 'RECEIVING' && device.deviceId === primaryDevice?.deviceId ? 'Waiting for fresh readings' : (device.deviceId === primaryDevice?.deviceId ? deviceStatus : (device.connectionStatus || device.status || 'Paired'))}</span></div>
             <div style={{fontSize:12,color:"#64748b",marginTop:7,wordBreak:"break-all"}}>Device ID: {device.deviceId}</div>
             <div style={{fontSize:12,color:"#64748b",marginTop:5}}>Paired: {device.pairedAt?new Date(device.pairedAt).toLocaleString():"—"}</div>
           </div>)}
