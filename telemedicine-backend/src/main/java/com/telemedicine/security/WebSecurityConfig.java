@@ -60,6 +60,7 @@ public class WebSecurityConfig {
                 auth
                     // ── Public endpoints (no auth required) ──────────────────────
                     .requestMatchers("/api/v1/auth/**").permitAll()
+                    .requestMatchers("/api/v1/wearable/pair").permitAll()
                     .requestMatchers("/api/v1/sync/health").permitAll()
                     .requestMatchers("/uploads/**").permitAll()
 
