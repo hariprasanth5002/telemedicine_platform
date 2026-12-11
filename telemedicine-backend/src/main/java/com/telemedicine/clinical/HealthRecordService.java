@@ -157,6 +157,8 @@ public class HealthRecordService {
         vitals.setPulse(null);
         vitals.setOxygenSaturation(null);
         vitals.setTemperature(null);
+        vitals.setRespiratoryRate(null);
+        vitals.setSteps(null);
         vitals.setSugar(null);
     }
 
