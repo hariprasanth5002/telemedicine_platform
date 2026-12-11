@@ -32,6 +32,19 @@ public class WearablePairingController {
                 .build());
     }
 
+
+    @GetMapping("/pairing-status")
+    @PreAuthorize("hasRole('PATIENT')")
+    public ResponseEntity<ApiResponse<WearablePairingStatusResponse>> getPairingStatus(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        WearablePairingStatusResponse status = pairingService.getPairingStatus(userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.<WearablePairingStatusResponse>builder()
+                .success(true)
+                .message(status.isPaired() ? "Wearable device is paired." : "No wearable device is paired.")
+                .data(status)
+                .build());
+    }
+
     @PostMapping("/pair")
     public ResponseEntity<ApiResponse<WearablePairResponse>> pairDevice(
             @Valid @RequestBody WearablePairRequest request) {
