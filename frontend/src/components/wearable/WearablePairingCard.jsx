@@ -18,6 +18,7 @@ export default function WearablePairingCard() {
   const [pairedDevice, setPairedDevice] = useState(null);
   const [addAnother, setAddAnother] = useState(false);
   const [previousDeviceId, setPreviousDeviceId] = useState(null);
+  const [removing, setRemoving] = useState(false);
 
   const qrPayload = useMemo(() => token ? JSON.stringify({
     type: 'TELEMEDICINE_WEARABLE_PAIRING',
@@ -117,7 +118,21 @@ export default function WearablePairingCard() {
           <CheckCircle2 size={22} />
           <strong style={{ display: 'block', marginTop: 8 }}>Device paired successfully</strong>
           <span style={{ fontSize: 14 }}>{pairedDevice.deviceName} · {pairedDevice.deviceId}</span>
-          {!addAnother && <div style={{marginTop:14}}><button type="button" onClick={()=>{setPreviousDeviceId(pairedDevice.deviceId);setPairedDevice(null);setAddAnother(true);}} style={buttonStyle}><Watch size={16}/> Add another device</button></div>}
+          {!addAnother && <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>
+            <button type="button" onClick={()=>{setPreviousDeviceId(pairedDevice.deviceId);setPairedDevice(null);setAddAnother(true);}} style={buttonStyle}><Watch size={16}/> Replace gateway</button>
+            <button type="button" disabled={removing} onClick={async()=>{
+              if (!window.confirm('Disconnect this gateway? Uploaded readings and patient health records will be preserved.')) return;
+              setRemoving(true); setError('');
+              try {
+                await api.delete('/wearable/devices/' + encodeURIComponent(pairedDevice.deviceId));
+                setPairedDevice(null); setToken(''); setExpiresAt(null); setAddAnother(false);
+              } catch (err) {
+                setError(err.response?.data?.message || 'Could not disconnect this gateway. Please try again.');
+              } finally { setRemoving(false); }
+            }} style={{...buttonStyle,background:'#fff',color:'#b91c1c',border:'1px solid #fecaca'}}>
+              <X size={16}/> {removing ? 'Removing...' : 'Remove device'}
+            </button>
+          </div>}
         </div>
       ) : token && secondsLeft > 0 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center', marginTop: 18 }}>
