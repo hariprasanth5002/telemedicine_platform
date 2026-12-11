@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class WearableVitalsService {
@@ -51,6 +50,7 @@ public class WearableVitalsService {
 
             mirrorToHealthRecord(reading, device, now);
             return reading;
+        }).toList();
 
         return VitalReadingsResponse.builder().readings(saved).count(saved.size()).build();
     }
