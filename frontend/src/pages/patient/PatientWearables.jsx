@@ -14,6 +14,7 @@ export default function PatientWearables() {
   const navigate = useNavigate();
   const [latest,setLatest] = useState(null);
   const [history,setHistory] = useState([]);
+  const [devices,setDevices] = useState([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const [updated,setUpdated] = useState(null);
@@ -21,11 +22,12 @@ export default function PatientWearables() {
   const load = useCallback(async () => {
     try {
       setError('');
-      const [a,b] = await Promise.all([api.get('/wearable/readings/latest'),api.get('/wearable/readings/history?days=7')]);
+      const [a,b,d] = await Promise.all([api.get('/wearable/readings/latest'),api.get('/wearable/readings/history?days=7'),api.get('/wearable/devices')]);
       const latestRows = a.data?.data?.readings || [];
       const rows = b.data?.data?.readings || [];
       setLatest(latestRows[0] || null);
       setHistory(rows);
+      setDevices(d.data?.data || []);
       setUpdated(new Date());
     } catch(e) { setError(e.response?.data?.message || 'Could not load vital readings. Make sure the backend is updated and the gateway has uploaded readings.'); }
     finally { setLoading(false); }
@@ -43,6 +45,20 @@ export default function PatientWearables() {
   return <DashboardLayout user={user}><main style={{maxWidth:1240,margin:'0 auto',padding:'30px 24px',display:'grid',gap:22}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><div><button onClick={()=>navigate('/patient/dashboard')} style={{border:0,background:'transparent',color:'#176b57',display:'flex',gap:6,alignItems:'center',cursor:'pointer',padding:0,marginBottom:12}}><ArrowLeft size={17}/> Back to dashboard</button><h1 style={{margin:0,color:'#102b24',fontSize:28}}>Wearable Management</h1><p style={{color:'#64748b',margin:'7px 0 0'}}>Monitor your connected gateway and review your vital readings.</p></div><button onClick={load} style={{border:'1px solid #dbe4e1',background:'#fff',borderRadius:10,padding:'10px 14px',display:'flex',gap:8,alignItems:'center',cursor:'pointer'}}><RefreshCw size={16}/> Refresh</button></div>
     <WearablePairingCard/>
+    <section style={card}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+        <div><h2 style={{margin:0,fontSize:19,color:"#173b32"}}>My connected devices</h2><p style={{margin:"5px 0 0",fontSize:13,color:"#64748b"}}>You can pair multiple gateways or wearable devices with this patient account.</p></div>
+        <span style={{fontSize:13,color:"#64748b"}}>{devices.filter(d=>d.paired).length} active · {devices.length} total</span>
+      </div>
+      {devices.length===0?<p style={{color:"#64748b"}}>No devices registered yet. Scan a pairing QR to add your first device.</p>:
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:12,marginTop:14}}>
+          {devices.map(device=><div key={device.deviceId} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:14}}>
+            <div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired?"#15803d":"#64748b"}}>{device.status}</span></div>
+            <div style={{fontSize:12,color:"#64748b",marginTop:7,wordBreak:"break-all"}}>Device ID: {device.deviceId}</div>
+            <div style={{fontSize:12,color:"#64748b",marginTop:5}}>Paired: {device.pairedAt?new Date(device.pairedAt).toLocaleString():"—"}</div>
+          </div>)}
+        </div>}
+    </section>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{margin:0,fontSize:20,color:'#173b32'}}>Vital Signs</h2><span style={{fontSize:12,color:'#64748b'}}>{updated?'Updated '+updated.toLocaleTimeString():'Not yet updated'}</span></div>
     {error&&<div role="alert" style={{background:'#fff7ed',color:'#9a3412',padding:14,borderRadius:10}}>{error}</div>}
     {loading?<p>Loading vital readings…</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:14}}>{metrics.map(m=><Metric key={m.label} {...m} />)}</div>}
