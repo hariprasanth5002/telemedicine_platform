@@ -32,51 +32,58 @@ public class WearableVitalsService {
             // Offline readings may be uploaded later; retain their original recordedAt timestamp.
             if (r.getRecordedAt().isAfter(now.plusSeconds(60)) || r.getRecordedAt().isBefore(now.minus(30, ChronoUnit.DAYS)))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reading timestamp is outside the accepted 30-day window");
-            VitalReading existing = mongo.findById(r.getReadingId(), VitalReading.class);
-            if (existing != null) {
-                if (!device.getId().equals(existing.getDeviceId()))
+
+            VitalReading reading = mongo.findById(r.getReadingId(), VitalReading.class);
+            if (reading != null) {
+                if (!device.getId().equals(reading.getDeviceId()))
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "Reading ID is already associated with another device");
-                return existing; // Idempotent retry: acknowledge without creating a duplicate.
+                // Also repair the central record if an earlier attempt saved the time-series row but failed to mirror it.
+                mirrorToHealthRecord(reading, device, now);
+                return reading;
             }
-            VitalReading reading = mongo.save(VitalReading.builder().id(r.getReadingId())
+
+            reading = mongo.save(VitalReading.builder().id(r.getReadingId())
                     .patientUserId(device.getPatientUserId()).patientId(device.getPatientId())
                     .deviceId(device.getId()).recordedAt(r.getRecordedAt())
                     .heartRate(r.getHeartRate()).spo2(r.getSpo2()).temperatureC(r.getTemperatureC())
                     .respiratoryRate(r.getRespiratoryRate()).steps(r.getSteps())
                     .source(r.getSource()).receivedAt(now).build());
 
-            // Mirror each accepted wearable sample into the patient's central health-record timeline.
-            // Keep the original wearable collection as the time-series source of truth.
-            String healthRecordId = "WEARABLE-" + r.getReadingId();
-            if (mongo.findById(healthRecordId, HealthRecord.class) == null) {
-                HealthRecord.Vitals vitals = HealthRecord.Vitals.builder()
-                        .pulse(r.getHeartRate() == null ? null : (int) Math.round(r.getHeartRate()))
-                        .oxygenSaturation(r.getSpo2())
-                        .temperature(r.getTemperatureC() == null ? null : (r.getTemperatureC() * 9.0 / 5.0) + 32.0)
-                        .build();
-                HealthRecord healthRecord = HealthRecord.builder()
-                        .id(healthRecordId)
-                        .patientId(device.getPatientUserId())
-                        .vitals(vitals)
-                        .type("WEARABLE_VITAL")
-                        .category("Wearable Reading")
-                        .source("WEARABLE_GATEWAY")
-                        .sourceDeviceId(device.getId())
-                        .sourceReadingId(r.getReadingId())
-                        .uploaderName(device.getDeviceName())
-                        .recordDate(java.util.Date.from(r.getRecordedAt()))
-                        .createdAt(java.util.Date.from(now))
-                        .updatedAt(java.util.Date.from(now))
-                        .status("ACTIVE")
-                        .build();
-                // Additional wearable-only metrics are retained on the central observation.
-                vitals.setRespiratoryRate(r.getRespiratoryRate());
-                vitals.setSteps(r.getSteps());
-                mongo.save(healthRecord);
-            }
+            mirrorToHealthRecord(reading, device, now);
             return reading;
-        }).toList();
+
         return VitalReadingsResponse.builder().readings(saved).count(saved.size()).build();
+    }
+
+
+    private void mirrorToHealthRecord(VitalReading reading, WearableDevice device, Instant now) {
+        String healthRecordId = "WEARABLE-" + reading.getId();
+        if (mongo.findById(healthRecordId, HealthRecord.class) != null) return;
+
+        HealthRecord.Vitals vitals = HealthRecord.Vitals.builder()
+                .pulse(reading.getHeartRate() == null ? null : (int) Math.round(reading.getHeartRate()))
+                .oxygenSaturation(reading.getSpo2())
+                .temperature(reading.getTemperatureC() == null ? null : (reading.getTemperatureC() * 9.0 / 5.0) + 32.0)
+                .respiratoryRate(reading.getRespiratoryRate())
+                .steps(reading.getSteps())
+                .build();
+
+        HealthRecord healthRecord = HealthRecord.builder()
+                .id(healthRecordId)
+                .patientId(reading.getPatientUserId())
+                .vitals(vitals)
+                .type("WEARABLE_VITAL")
+                .category("Wearable Reading")
+                .source("WEARABLE_GATEWAY")
+                .sourceDeviceId(device.getId())
+                .sourceReadingId(reading.getId())
+                .uploaderName(device.getDeviceName())
+                .recordDate(java.util.Date.from(reading.getRecordedAt()))
+                .createdAt(java.util.Date.from(now))
+                .updatedAt(java.util.Date.from(now))
+                .status("ACTIVE")
+                .build();
+        mongo.save(healthRecord);
     }
 
     public VitalReadingsResponse latest(String patientUserId) {
