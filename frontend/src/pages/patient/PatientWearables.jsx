@@ -34,13 +34,16 @@ export default function PatientWearables() {
   },[]);
   useEffect(()=>{api.get('/users/me').then(r=>setUser(r.data?.data||r.data)).catch(()=>{});load();const t=setInterval(load,5000);return()=>clearInterval(t)},[load]);
   const values = latest || {};
+  const primaryDevice = devices[0] || null;
+  const receiving = primaryDevice?.connectionStatus === 'RECEIVING';
+  const deviceStatus = !primaryDevice ? 'No device' : primaryDevice.connectionStatus === 'RECEIVING' ? 'Receiving' : primaryDevice.connectionStatus === 'STOPPED_RECEIVING' ? 'Stopped receiving' : primaryDevice.connectionStatus === 'WAITING' ? 'Waiting for data' : 'Inactive';
   const metrics = [
     {icon:HeartPulse,label:'Heart Rate',value:fmt(values.heartRate),unit:'bpm',color:'#dc5555',note:'Latest gateway reading'},
     {icon:Activity,label:'Blood Oxygen (SpO₂)',value:fmt(values.spo2),unit:'%',color:'#15966b',note:'Latest gateway reading'},
     {icon:Thermometer,label:'Body Temperature',value:fmt(values.temperatureC,1),unit:'°C',color:'#d97706',note:'Simulator / supported sensor'},
     {icon:Wind,label:'Respiratory Rate',value:fmt(values.respiratoryRate),unit:'breaths/min',color:'#7c3aed',note:'Simulator / supported sensor'},
     {icon:Footprints,label:'Steps',value:fmt(values.steps),unit:'steps',color:'#2563eb',note:'Daily simulator count'},
-    {icon:Battery,label:'Device Status',value:latest?'Receiving':'No data',unit:'',color:'#0f766e',note:latest?'Last reading received':'Waiting for first upload'}
+    {icon:Battery,label:'Gateway Status',value:deviceStatus,unit:'',color:receiving?'#0f766e':'#dc5555',note:primaryDevice?.lastSeenAt?'Last upload '+new Date(primaryDevice.lastSeenAt).toLocaleTimeString():'No upload received'}
   ];
   return <DashboardLayout user={user}><main style={{maxWidth:1240,margin:'0 auto',padding:'30px 24px',display:'grid',gap:22}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><div><button onClick={()=>navigate('/patient/dashboard')} style={{border:0,background:'transparent',color:'#176b57',display:'flex',gap:6,alignItems:'center',cursor:'pointer',padding:0,marginBottom:12}}><ArrowLeft size={17}/> Back to dashboard</button><h1 style={{margin:0,color:'#102b24',fontSize:28}}>Wearable Management</h1><p style={{color:'#64748b',margin:'7px 0 0'}}>Monitor your connected gateway and review your vital readings.</p></div><button onClick={load} style={{border:'1px solid #dbe4e1',background:'#fff',borderRadius:10,padding:'10px 14px',display:'flex',gap:8,alignItems:'center',cursor:'pointer'}}><RefreshCw size={16}/> Refresh</button></div>
@@ -53,7 +56,7 @@ export default function PatientWearables() {
       {devices.length===0?<p style={{color:"#64748b"}}>No devices registered yet. Scan a pairing QR to add your first device.</p>:
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:12,marginTop:14}}>
           {devices.map(device=><div key={device.deviceId} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:14}}>
-            <div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired?"#15803d":"#64748b"}}>{device.status}</span></div>
+            <div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired?"#15803d":"#64748b"}}>{device.connectionStatus || device.status}</span></div>
             <div style={{fontSize:12,color:"#64748b",marginTop:7,wordBreak:"break-all"}}>Device ID: {device.deviceId}</div>
             <div style={{fontSize:12,color:"#64748b",marginTop:5}}>Paired: {device.pairedAt?new Date(device.pairedAt).toLocaleString():"—"}</div>
           </div>)}
@@ -62,8 +65,9 @@ export default function PatientWearables() {
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{margin:0,fontSize:20,color:'#173b32'}}>Vital Signs</h2><span style={{fontSize:12,color:'#64748b'}}>{updated?'Updated '+updated.toLocaleTimeString():'Not yet updated'}</span></div>
     {error&&<div role="alert" style={{background:'#fff7ed',color:'#9a3412',padding:14,borderRadius:10}}>{error}</div>}
     {loading?<p>Loading vital readings…</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:14}}>{metrics.map(m=><Metric key={m.label} {...m} />)}</div>}
-    <section style={card}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}><h2 style={{margin:0,fontSize:19,color:'#173b32'}}>Recent readings</h2><span style={{fontSize:12,color:'#64748b'}}>Last 7 days · {history.length} records</span></div>
-      {history.length===0?<p style={{color:'#64748b',marginTop:18}}>No readings have reached the server yet. Pair the gateway and start monitoring. Once Android uploads readings, they will appear here.</p>:<div style={{overflowX:'auto',marginTop:14}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}><thead><tr>{['Recorded at','Heart rate','SpO₂','Temperature','Respiratory rate','Steps','Source'].map(x=><th key={x} style={{textAlign:'left',padding:11,borderBottom:'1px solid #e5e7eb',color:'#64748b'}}>{x}</th>)}</tr></thead><tbody>{[...history].reverse().slice(0,100).map(r=><tr key={r.id}><td style={{padding:11,borderBottom:'1px solid #f1f5f9'}}>{r.recordedAt?new Date(r.recordedAt).toLocaleString():'—'}</td><td style={{padding:11}}>{fmt(r.heartRate)} bpm</td><td style={{padding:11}}>{fmt(r.spo2)}%</td><td style={{padding:11}}>{fmt(r.temperatureC,1)} °C</td><td style={{padding:11}}>{fmt(r.respiratoryRate)}</td><td style={{padding:11}}>{fmt(r.steps)}</td><td style={{padding:11}}>{r.source||'—'}</td></tr>)}</tbody></table></div>}
+    <section style={{...card,display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
+      <div><strong style={{color:'#173b32'}}>Reading activity</strong><p style={{margin:'5px 0 0',fontSize:13,color:'#64748b'}}>Latest sample: {latest?.recordedAt ? new Date(latest.recordedAt).toLocaleString() : 'No readings received yet'}</p></div>
+      <span style={{fontSize:13,fontWeight:700,color:receiving?'#15803d':'#b91c1c'}}>{deviceStatus}</span>
     </section>
     <p style={{fontSize:12,color:'#94a3b8',margin:0}}>Readings marked SIMULATOR are generated test data, not measurements from a medical-grade sensor. This page is for project demonstration and is not an emergency monitoring service.</p>
   </main></DashboardLayout>;
