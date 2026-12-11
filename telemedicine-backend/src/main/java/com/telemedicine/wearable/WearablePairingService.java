@@ -100,11 +100,16 @@ public class WearablePairingService {
                     "Pairing token is invalid, expired, revoked, or already used");
         }
 
+        byte[] credentialBytes = new byte[32];
+        SECURE_RANDOM.nextBytes(credentialBytes);
+        String deviceCredential = Base64.getUrlEncoder().withoutPadding().encodeToString(credentialBytes);
+
         WearableDevice device = WearableDevice.builder()
                 .id(UUID.randomUUID().toString())
                 .patientUserId(redeemed.getPatientUserId())
                 .patientId(redeemed.getPatientId())
                 .deviceName(request.getDeviceName().trim())
+                .credentialHash(sha256(deviceCredential))
                 .pairedAt(now)
                 .active(true)
                 .build();
@@ -116,7 +121,8 @@ public class WearablePairingService {
                 .patientId(device.getPatientId())
                 .deviceName(device.getDeviceName())
                 .pairedAt(device.getPairedAt())
-                .status("PAIRED")
+.status("PAIRED")
+                .deviceCredential(deviceCredential)
                 .build();
     }
 
