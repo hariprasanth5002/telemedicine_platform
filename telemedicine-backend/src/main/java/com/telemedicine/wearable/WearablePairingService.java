@@ -146,6 +146,18 @@ public class WearablePairingService {
         }
     }
 
+    public void deactivateDeviceByCredential(String rawCredential) {
+        Query query = new Query(Criteria.where("credentialHash").is(sha256(rawCredential))
+                .and("active").is(true));
+        WearableDevice device = mongoTemplate.findAndModify(query,
+                new Update().set("active", false).set("deactivatedAt", Instant.now()),
+                FindAndModifyOptions.options().returnNew(true), WearableDevice.class);
+        if (device == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "Invalid or already deactivated gateway credential");
+        }
+    }
+
     public java.util.List<WearablePairingStatusResponse> getPatientDevices(String authenticatedUserId) {
         Query query = new Query(Criteria.where("patientUserId").is(authenticatedUserId))
                 .with(Sort.by(Sort.Direction.DESC, "pairedAt"));
