@@ -84,6 +84,10 @@ const ActionButton = styled('button')({
 });
 
 const HealthRecordTable = ({ records, loading }) => {
+  // Wearable samples have their own compact, timestamped history in Health Records.
+  // Keep this general document list focused on clinical documents and summaries.
+  const clinicalRecords = (records || []).filter(record => record.type !== 'WEARABLE_VITAL');
+
   return (
     <TableContainer>
       <Header>
@@ -97,7 +101,7 @@ const HealthRecordTable = ({ records, loading }) => {
         <div style={{ padding: theme.spacing.lg }}>
           <TableSkeleton rows={4} />
         </div>
-      ) : records && records.length > 0 ? (
+      ) : clinicalRecords.length > 0 ? (
         <TableWrapper>
           <Table>
             <thead>
@@ -110,7 +114,7 @@ const HealthRecordTable = ({ records, loading }) => {
               </tr>
             </thead>
             <tbody>
-              {records.map((record, index) => (
+              {clinicalRecords.map((record, index) => (
                 <Tr key={index}>
                   <Td style={{ fontWeight: 500 }}>{record.title || record.category || 'Health Record'}</Td>
                   <Td>{(record.recordDate || record.createdDate || record.createdAt) ? new Date(record.recordDate || record.createdDate || record.createdAt).toLocaleString() : 'Recent'}</Td>
