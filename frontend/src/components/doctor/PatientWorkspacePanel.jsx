@@ -1078,7 +1078,7 @@ const PatientWorkspacePanel = ({ patientId }) => {
                   <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680, fontSize: '0.84rem' }}>
                     <thead>
                       <tr style={{ background: '#f8fafc', color: '#64748b', textAlign: 'left' }}>
-                        {['Recorded at', 'Heart rate', 'SpO₂', 'Temperature', 'Resp. rate', 'Steps', 'Device'].map(label => (
+                        {['Reading date & time', 'Heart rate', 'SpO₂', 'Temperature', 'Resp. rate', 'Steps', 'Device details'].map(label => (
                           <th key={label} style={{ padding: '10px 9px', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>{label}</th>
                         ))}
                       </tr>
@@ -1088,13 +1088,13 @@ const PatientWorkspacePanel = ({ patientId }) => {
                         .sort((a, b) => new Date(b.recordDate || b.createdAt || 0) - new Date(a.recordDate || a.createdAt || 0))
                         .map(sample => (
                           <tr key={sample.id} style={{ borderBottom: '1px solid #eef2f7' }}>
-                            <td style={{ padding: '10px 9px', whiteSpace: 'nowrap' }}>{sample.recordDate ? new Date(sample.recordDate).toLocaleString() : '—'}</td>
+                            <td style={{ padding: '10px 9px', whiteSpace: 'nowrap' }}>{(sample.recordDate || sample.createdAt) ? new Date(sample.recordDate || sample.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' }) : 'Time unavailable'}</td>
                             <td style={{ padding: '10px 9px' }}>{sample.vitals?.pulse != null ? sample.vitals.pulse + ' bpm' : '—'}</td>
                             <td style={{ padding: '10px 9px' }}>{sample.vitals?.oxygenSaturation != null ? sample.vitals.oxygenSaturation + '%' : '—'}</td>
                             <td style={{ padding: '10px 9px' }}>{sample.vitals?.temperature != null ? Number(sample.vitals.temperature).toFixed(1) + ' °F' : '—'}</td>
                             <td style={{ padding: '10px 9px' }}>{sample.vitals?.respiratoryRate != null ? sample.vitals.respiratoryRate + ' /min' : '—'}</td>
                             <td style={{ padding: '10px 9px' }}>{sample.vitals?.steps ?? '—'}</td>
-                            <td style={{ padding: '10px 9px' }}>{sample.uploaderName || 'Wearable Gateway'}</td>
+                            <td style={{ padding: '10px 9px' }}><div style={{ fontWeight: 600 }}>{sample.uploaderName || 'Wearable Gateway'}</div><div style={{ color: '#64748b', fontSize: '0.72rem', marginTop: 3 }}>Device ID: {sample.sourceDeviceId || 'Not available'}</div></td>
                           </tr>
                         ))}
                     </tbody>
