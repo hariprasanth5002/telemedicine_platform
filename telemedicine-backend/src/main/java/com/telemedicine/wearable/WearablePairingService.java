@@ -157,6 +157,7 @@ public class WearablePairingService {
                         .deviceName(device.getDeviceName())
                         .pairedAt(device.getPairedAt())
                         .lastSeenAt(device.getLastSeenAt())
+                        .deactivatedAt(device.getDeactivatedAt())
                         .connectionStatus(!device.isActive() ? "INACTIVE" :
                                 device.getLastSeenAt() == null ? "WAITING" :
                                 device.getLastSeenAt().isAfter(Instant.now().minusSeconds(30)) ? "RECEIVING" : "STOPPED_RECEIVING")
