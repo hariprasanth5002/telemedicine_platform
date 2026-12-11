@@ -42,6 +42,16 @@ public class WearablePairingController {
                 .success(true).message("Patient wearable devices").data(devices).build());
     }
 
+    @DeleteMapping("/devices/{deviceId}")
+    @PreAuthorize("hasRole('PATIENT')")
+    public ResponseEntity<ApiResponse<Void>> removeDevice(
+            @PathVariable String deviceId,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        pairingService.deactivateDevice(userDetails.getId(), deviceId);
+        return ResponseEntity.ok(ApiResponse.<Void>builder()
+                .success(true).message("Wearable gateway disconnected. Historical readings were preserved.").build());
+    }
+
     @GetMapping("/pairing-status")
     @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<WearablePairingStatusResponse>> getPairingStatus(
