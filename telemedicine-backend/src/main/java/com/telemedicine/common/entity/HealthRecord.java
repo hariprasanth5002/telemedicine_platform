@@ -30,6 +30,8 @@ public class HealthRecord {
         private String bloodGroup;      // A+, B-, O+, AB+, etc.
         private String bloodPressure;   // e.g. "120/80"
         private Integer pulse;          // bpm
+        private Double respiratoryRate; // breaths/min
+        private Integer steps;           // wearable step count
         private Double sugar;           // Blood glucose mg/dL
         private Double oxygenSaturation;// SpO2 %
         private Double temperature;     // °F
@@ -68,7 +70,10 @@ public class HealthRecord {
 
     // === LAB REPORTS / DOCUMENTS ===
     private List<String> documentUrls;
-    private String type; // GENERAL_CHECKUP, UPLOAD, LAB_RESULT, SCAN, CLINICAL_NOTE
+    private String type; // GENERAL_CHECKUP, UPLOAD, LAB_RESULT, SCAN, CLINICAL_NOTE, WEARABLE_VITAL
+    private String source; // e.g. WEARABLE_GATEWAY
+    private String sourceDeviceId;
+    private String sourceReadingId;
 
     // === UPLOAD IMPROVEMENTS ===
     private String uploaderId;       // User ID of the uploader
