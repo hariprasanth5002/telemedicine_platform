@@ -26,8 +26,6 @@ export default function PatientWearables() {
       const latestRows = a.data?.data?.readings || [];
       const rows = b.data?.data?.readings || [];
       const allDevices = (d.data?.data || []).sort((x,y) => new Date(y.pairedAt || 0) - new Date(x.pairedAt || 0));
-      const activeDevices = allDevices.filter(x => x.paired && x.status !== 'INACTIVE');
-      const newestDevice = activeDevices[0] || null;
       setLatest(latestRows[0] || null);
       setHistory(rows);
       setDevices(allDevices);
@@ -40,9 +38,10 @@ export default function PatientWearables() {
   const primaryDevice = devices.find(device => device.paired && device.status !== 'INACTIVE') || null;
   // A fresh uploaded reading is the source of truth for receiving status.
   // The device connectionStatus field can be stale if monitoring was restarted.
+  const lastSeenMs = primaryDevice?.lastSeenAt ? new Date(primaryDevice.lastSeenAt).getTime() : NaN;
+  const receiving = Number.isFinite(lastSeenMs) && (Date.now() - lastSeenMs) <= 30000;
   const lastReadingTime = values.recordedAt || values.timestamp || values.createdAt || null;
   const lastReadingMs = lastReadingTime ? new Date(lastReadingTime).getTime() : NaN;
-  const receiving = Number.isFinite(lastReadingMs) && (Date.now() - lastReadingMs) <= 30000;
   const deviceStatus = !primaryDevice ? 'No device' : receiving ? 'Receiving' :
     lastReadingMs ? 'Not receiving' : 'Waiting for data';
   const metrics = [
