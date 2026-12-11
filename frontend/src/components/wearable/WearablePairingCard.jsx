@@ -115,7 +115,7 @@ export default function WearablePairingCard() {
         </div>
         <div>
           <h2 id="wearable-pairing-title" style={{ margin: 0, fontSize: 19, color: '#172b26' }}>Wearable Monitoring</h2>
-          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>Connect your Android health gateway securely.</p>
+          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>Connect and manage your Android health gateways securely.</p>
         </div>
       </div>
 
@@ -125,7 +125,7 @@ export default function WearablePairingCard() {
           <strong style={{ display: 'block', marginTop: 8 }}>Device paired successfully</strong>
           <span style={{ fontSize: 14 }}>{pairedDevice.deviceName} · {pairedDevice.deviceId}</span>
           {!addAnother && <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>
-            <button type="button" onClick={()=>{if (!window.confirm("Before replacing this gateway, make sure it is online and all pending readings have uploaded. Once the new gateway is paired, the old gateway will no longer be allowed to upload.")) return; setPreviousDeviceId(pairedDevice.deviceId);setPairedDevice(null);setAddAnother(true);}} style={buttonStyle}><Watch size={16}/> Replace gateway</button>
+            <button type="button" onClick={()=>{setPreviousDeviceId(pairedDevice.deviceId);setPairedDevice(null);setAddAnother(true);}} style={buttonStyle}><Watch size={16}/> Pair another gateway</button>
             <button type="button" disabled={removing} onClick={async()=>{
               if (!window.confirm('Disconnect this gateway? Uploaded readings and patient health records will be preserved.')) return;
               setRemoving(true); setError('');
