@@ -17,6 +17,7 @@ export default function WearablePairingCard() {
   const [error, setError] = useState('');
   const [pairedDevice, setPairedDevice] = useState(null);
   const [addAnother, setAddAnother] = useState(false);
+  const [previousDeviceId, setPreviousDeviceId] = useState(null);
 
   const qrPayload = useMemo(() => token ? JSON.stringify({
     type: 'TELEMEDICINE_WEARABLE_PAIRING',
@@ -56,7 +57,7 @@ export default function WearablePairingCard() {
       try {
         const response = await api.get('/wearable/pairing-status');
         const status = response.data?.data;
-        if (active && status?.paired) {
+        if (active && status?.paired && status.deviceId !== previousDeviceId) {
           setPairedDevice(status);
           setAddAnother(false);
           setToken('');
@@ -116,7 +117,7 @@ export default function WearablePairingCard() {
           <CheckCircle2 size={22} />
           <strong style={{ display: 'block', marginTop: 8 }}>Device paired successfully</strong>
           <span style={{ fontSize: 14 }}>{pairedDevice.deviceName} · {pairedDevice.deviceId}</span>
-          {!addAnother && <div style={{marginTop:14}}><button type="button" onClick={()=>{setPairedDevice(null);setAddAnother(true);}} style={buttonStyle}><Watch size={16}/> Add another device</button></div>}
+          {!addAnother && <div style={{marginTop:14}}><button type="button" onClick={()=>{setPreviousDeviceId(pairedDevice.deviceId);setPairedDevice(null);setAddAnother(true);}} style={buttonStyle}><Watch size={16}/> Add another device</button></div>}
         </div>
       ) : token && secondsLeft > 0 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center', marginTop: 18 }}>
