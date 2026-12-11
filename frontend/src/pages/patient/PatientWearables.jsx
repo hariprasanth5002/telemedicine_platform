@@ -25,12 +25,13 @@ export default function PatientWearables() {
       const [a,b,d] = await Promise.all([api.get('/wearable/readings/latest'),api.get('/wearable/readings/history?days=7'),api.get('/wearable/devices')]);
       const latestRows = a.data?.data?.readings || [];
       const rows = b.data?.data?.readings || [];
-      const pairedDevices = (d.data?.data || []).filter(x => x.paired);
-      const newestDevice = pairedDevices.sort((x,y) => new Date(y.pairedAt || 0) - new Date(x.pairedAt || 0))[0] || null;
+      const allDevices = (d.data?.data || []).sort((x,y) => new Date(y.pairedAt || 0) - new Date(x.pairedAt || 0));
+      const activeDevices = allDevices.filter(x => x.paired && x.status !== 'INACTIVE');
+      const newestDevice = activeDevices[0] || null;
       const deviceRows = newestDevice ? latestRows.filter(x => x.deviceId === newestDevice.deviceId) : [];
       setLatest(deviceRows[0] || null);
       setHistory(newestDevice ? rows.filter(x => x.deviceId === newestDevice.deviceId) : []);
-      setDevices(newestDevice ? [newestDevice] : []);
+      setDevices(allDevices);
       setUpdated(new Date());
     } catch(e) { setError(e.response?.data?.message || 'Could not load vital readings. Make sure the backend is updated and the gateway has uploaded readings.'); }
     finally { setLoading(false); }
@@ -59,14 +60,14 @@ export default function PatientWearables() {
     <section style={card}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
         <div><h2 style={{margin:0,fontSize:19,color:"#173b32"}}>My connected devices</h2><p style={{margin:"5px 0 0",fontSize:13,color:"#64748b"}}>One Android gateway is used for this patient account.</p></div>
-        <span style={{fontSize:13,color:"#64748b"}}>{devices.length ? '1 connected gateway' : 'No connected gateway'}</span>
+        <span style={{fontSize:13,color:"#64748b"}}>{devices.filter(device => device.paired && device.status !== 'INACTIVE').length + ' connected gateway' + (devices.filter(device => device.paired && device.status !== 'INACTIVE').length === 1 ? '' : 's')}</span>
       </div>
       {devices.length===0?<p style={{color:"#64748b"}}>No gateway registered yet. Generate a pairing QR to connect your Android gateway.</p>:
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:12,marginTop:14}}>
           {devices.map(device=><div key={device.deviceId} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:14}}>
-            <div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired?"#15803d":"#64748b"}}>{receiving && device.deviceId === primaryDevice?.deviceId ? 'Receiving' : device.connectionStatus === 'RECEIVING' && device.deviceId === primaryDevice?.deviceId ? 'Waiting for fresh readings' : (device.deviceId === primaryDevice?.deviceId ? deviceStatus : (device.connectionStatus || device.status || 'Paired'))}</span></div>
+            <div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong>{device.deviceName || "Wearable Gateway"}</strong><span style={{fontSize:12,color:device.paired && device.status !== 'INACTIVE'?"#15803d":device.status === 'INACTIVE'?"#b91c1c":"#64748b"}}>{!device.paired || device.status === 'INACTIVE' ? 'Removed' : receiving && device.deviceId === primaryDevice?.deviceId ? 'Receiving' : device.connectionStatus === 'RECEIVING' && device.deviceId === primaryDevice?.deviceId ? 'Waiting for fresh readings' : (device.deviceId === primaryDevice?.deviceId ? deviceStatus : (device.connectionStatus || device.status || 'Paired'))}</span></div>
             <div style={{fontSize:12,color:"#64748b",marginTop:7,wordBreak:"break-all"}}>Device ID: {device.deviceId}</div>
-            <div style={{fontSize:12,color:"#64748b",marginTop:5}}>Paired: {device.pairedAt?new Date(device.pairedAt).toLocaleString():"—"}</div>
+            <div style={{fontSize:12,color:"#64748b",marginTop:5}}>Paired: {device.pairedAt?new Date(device.pairedAt).toLocaleString():"—"}{device.deactivatedAt ? ' · Removed: '+new Date(device.deactivatedAt).toLocaleString() : ''}</div>
           </div>)}
         </div>}
     </section>
