@@ -128,6 +128,7 @@ const PatientHealthRecords = () => {
   const patientId = localUser.id || localUser.userId;
 
   const [record, setRecord] = useState(null);
+  const [wearableRecords, setWearableRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [weightSaving, setWeightSaving] = useState(false);
   const [weightError, setWeightError] = useState('');
@@ -140,8 +141,9 @@ const PatientHealthRecords = () => {
       setLoading(true);
       const res = await getPatientHealthRecords(patientId);
       const records = res.data?.data || res.data || [];
-      const r = Array.isArray(records) ? (records.find(r => r.type === 'GENERAL_CHECKUP') || records[0] || null) : null;
+      const r = Array.isArray(records) ? (records.find(r => r.type === 'GENERAL_CHECKUP') || null) : null;
       setRecord(r);
+      setWearableRecords(Array.isArray(records) ? records.filter(item => item.type === 'WEARABLE_VITAL') : []);
     } catch (e) {
       console.error('Failed to load health record', e);
     } finally {
@@ -253,6 +255,37 @@ const PatientHealthRecords = () => {
           <p style={{ margin: '12px 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
             🔒 Clinical vitals are recorded exclusively by your doctor or health worker.
           </p>
+        </Section>
+
+        {/* ── Wearable Monitoring History ── */}
+        <Section title="Wearable Monitoring History" icon={Activity} color="#0891b2" defaultOpen={wearableRecords.length > 0}>
+          {wearableRecords.length === 0 ? (
+            <p style={{ color: '#94a3b8', fontSize: '0.875rem', margin: 0 }}>No wearable readings have been received yet.</p>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 620, fontSize: '0.84rem' }}>
+                <thead>
+                  <tr style={{ background: '#f8fafc', color: '#64748b', textAlign: 'left' }}>
+                    {['Recorded at', 'Heart rate', 'SpO₂', 'Temperature', 'Resp. rate', 'Steps'].map(label => (
+                      <th key={label} style={{ padding: '10px 9px', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...wearableRecords].sort((a, b) => new Date(b.recordDate || b.createdAt || 0) - new Date(a.recordDate || a.createdAt || 0)).map(sample => (
+                    <tr key={sample.id} style={{ borderBottom: '1px solid #eef2f7' }}>
+                      <td style={{ padding: '10px 9px', whiteSpace: 'nowrap' }}>{sample.recordDate ? new Date(sample.recordDate).toLocaleString() : '—'}</td>
+                      <td style={{ padding: '10px 9px' }}>{sample.vitals?.pulse != null ? sample.vitals.pulse + ' bpm' : '—'}</td>
+                      <td style={{ padding: '10px 9px' }}>{sample.vitals?.oxygenSaturation != null ? sample.vitals.oxygenSaturation + '%' : '—'}</td>
+                      <td style={{ padding: '10px 9px' }}>{sample.vitals?.temperature != null ? Number(sample.vitals.temperature).toFixed(1) + ' °F' : '—'}</td>
+                      <td style={{ padding: '10px 9px' }}>{sample.vitals?.respiratoryRate != null ? sample.vitals.respiratoryRate + ' /min' : '—'}</td>
+                      <td style={{ padding: '10px 9px' }}>{sample.vitals?.steps ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Section>
 
         {/* ── Medical Conditions ── */}
