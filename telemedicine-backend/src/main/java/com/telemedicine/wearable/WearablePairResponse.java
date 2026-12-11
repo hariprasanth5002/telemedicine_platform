@@ -2,20 +2,14 @@ package com.telemedicine.wearable;
 
 import lombok.Builder;
 import lombok.Data;
-
 import java.time.Instant;
 
-@Data
-@Builder
+@Data @Builder
 public class WearablePairResponse {
-
     private String deviceId;
-
     private String patientId;
-
     private String deviceName;
-
     private Instant pairedAt;
-
     private String status;
+    private String deviceCredential;
 }
