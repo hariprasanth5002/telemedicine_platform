@@ -16,6 +16,7 @@ export default function WearablePairingCard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [pairedDevice, setPairedDevice] = useState(null);
+  const [addAnother, setAddAnother] = useState(false);
 
   const qrPayload = useMemo(() => token ? JSON.stringify({
     type: 'TELEMEDICINE_WEARABLE_PAIRING',
@@ -49,7 +50,7 @@ export default function WearablePairingCard() {
   }, []);
 
   useEffect(() => {
-    if (!token || pairedDevice) return undefined;
+    if (!token) return undefined;
     let active = true;
     const checkStatus = async () => {
       try {
@@ -57,6 +58,7 @@ export default function WearablePairingCard() {
         const status = response.data?.data;
         if (active && status?.paired) {
           setPairedDevice(status);
+          setAddAnother(false);
           setToken('');
           setExpiresAt(null);
         }
@@ -114,6 +116,7 @@ export default function WearablePairingCard() {
           <CheckCircle2 size={22} />
           <strong style={{ display: 'block', marginTop: 8 }}>Device paired successfully</strong>
           <span style={{ fontSize: 14 }}>{pairedDevice.deviceName} · {pairedDevice.deviceId}</span>
+          {!addAnother && <div style={{marginTop:14}}><button type="button" onClick={()=>{setPairedDevice(null);setAddAnother(true);}} style={buttonStyle}><Watch size={16}/> Add another device</button></div>}
         </div>
       ) : token && secondsLeft > 0 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center', marginTop: 18 }}>
