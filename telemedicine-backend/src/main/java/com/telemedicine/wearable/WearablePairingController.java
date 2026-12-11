@@ -52,6 +52,14 @@ public class WearablePairingController {
                 .success(true).message("Wearable gateway disconnected. Historical readings were preserved.").build());
     }
 
+    @PostMapping("/devices/unpair")
+    public ResponseEntity<ApiResponse<Void>> unpairFromGateway(
+            @RequestHeader("X-Device-Token") String deviceToken) {
+        pairingService.deactivateDeviceByCredential(deviceToken);
+        return ResponseEntity.ok(ApiResponse.<Void>builder()
+                .success(true).message("Gateway disconnected. Historical readings were preserved.").build());
+    }
+
     @GetMapping("/pairing-status")
     @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<WearablePairingStatusResponse>> getPairingStatus(
