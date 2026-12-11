@@ -15,5 +15,6 @@ public class WearablePairingStatusResponse {
     private Instant pairedAt;
     private String status;
     private Instant lastSeenAt;
+    private Instant deactivatedAt;
     private String connectionStatus;
 }
