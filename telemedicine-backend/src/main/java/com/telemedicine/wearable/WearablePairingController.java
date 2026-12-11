@@ -33,6 +33,15 @@ public class WearablePairingController {
     }
 
 
+    @GetMapping("/devices")
+    @PreAuthorize("hasRole('PATIENT')")
+    public ResponseEntity<ApiResponse<java.util.List<WearablePairingStatusResponse>>> getPatientDevices(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        var devices = pairingService.getPatientDevices(userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.<java.util.List<WearablePairingStatusResponse>>builder()
+                .success(true).message("Patient wearable devices").data(devices).build());
+    }
+
     @GetMapping("/pairing-status")
     @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<WearablePairingStatusResponse>> getPairingStatus(
