@@ -44,7 +44,7 @@ public class WearablePairingService {
         Instant now = Instant.now();
 
         // Revoke any earlier unused token so only the latest QR pairing token remains valid.
-        tokenRepository.findAllByPatientUserIdAndUsedAtIsNullAndRevokedAtIsNull()
+        tokenRepository.findAllByPatientUserIdAndUsedAtIsNullAndRevokedAtIsNull(authenticatedUserId)
                 .stream()
                 .filter(existing -> existing.getExpiresAt() != null && existing.getExpiresAt().isAfter(now))
                 .forEach(existing -> {
