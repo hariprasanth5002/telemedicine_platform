@@ -1058,6 +1058,52 @@ const PatientWorkspacePanel = ({ patientId }) => {
             </ActionHeader>
 
             <Card style={{ marginBottom: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <div>
+                  <h3 style={{ margin: 0, color: '#1e293b' }}>Wearable Monitoring History</h3>
+                  <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: '0.82rem' }}>
+                    Readings received from the patient's paired gateway. Historical samples are retained after a device is removed.
+                  </p>
+                </div>
+                <span style={{ padding: '5px 10px', borderRadius: 20, background: '#e0f2fe', color: '#0369a1', fontSize: '0.78rem', fontWeight: 700 }}>
+                  {records.filter(r => r.type === 'WEARABLE_VITAL').length} samples
+                </span>
+              </div>
+              {records.filter(r => r.type === 'WEARABLE_VITAL').length === 0 ? (
+                <div style={{ marginTop: 14, padding: 18, borderRadius: 10, background: '#f8fafc', color: '#64748b', fontSize: '0.9rem' }}>
+                  No wearable readings have been added to this patient's health record yet.
+                </div>
+              ) : (
+                <div style={{ overflowX: 'auto', marginTop: 14 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680, fontSize: '0.84rem' }}>
+                    <thead>
+                      <tr style={{ background: '#f8fafc', color: '#64748b', textAlign: 'left' }}>
+                        {['Recorded at', 'Heart rate', 'SpO₂', 'Temperature', 'Resp. rate', 'Steps', 'Device'].map(label => (
+                          <th key={label} style={{ padding: '10px 9px', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>{label}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...records].filter(r => r.type === 'WEARABLE_VITAL')
+                        .sort((a, b) => new Date(b.recordDate || b.createdAt || 0) - new Date(a.recordDate || a.createdAt || 0))
+                        .map(sample => (
+                          <tr key={sample.id} style={{ borderBottom: '1px solid #eef2f7' }}>
+                            <td style={{ padding: '10px 9px', whiteSpace: 'nowrap' }}>{sample.recordDate ? new Date(sample.recordDate).toLocaleString() : '—'}</td>
+                            <td style={{ padding: '10px 9px' }}>{sample.vitals?.pulse != null ? sample.vitals.pulse + ' bpm' : '—'}</td>
+                            <td style={{ padding: '10px 9px' }}>{sample.vitals?.oxygenSaturation != null ? sample.vitals.oxygenSaturation + '%' : '—'}</td>
+                            <td style={{ padding: '10px 9px' }}>{sample.vitals?.temperature != null ? Number(sample.vitals.temperature).toFixed(1) + ' °F' : '—'}</td>
+                            <td style={{ padding: '10px 9px' }}>{sample.vitals?.respiratoryRate != null ? sample.vitals.respiratoryRate + ' /min' : '—'}</td>
+                            <td style={{ padding: '10px 9px' }}>{sample.vitals?.steps ?? '—'}</td>
+                            <td style={{ padding: '10px 9px' }}>{sample.uploaderName || 'Wearable Gateway'}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+
+            <Card style={{ marginBottom: '20px' }}>
               <h3 style={{ marginTop: 0, color: '#1e293b' }}>Patient Vitals & Health Summary</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginTop: '12px' }}>
                 <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
