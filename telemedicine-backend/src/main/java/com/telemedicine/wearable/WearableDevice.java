@@ -17,5 +17,6 @@ public class WearableDevice {
     private String deviceName;
     private String credentialHash;
     private Instant pairedAt;
+    private Instant lastSeenAt;
     private boolean active;
 }
