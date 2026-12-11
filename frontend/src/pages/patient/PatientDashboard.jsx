@@ -12,6 +12,7 @@ import QuickServiceCard from '../../components/dashboard/QuickServiceCard';
 import { Stethoscope, Activity, UserPlus, ShoppingBag, Phone, MapPin } from 'lucide-react';
 import api from '../../services/api';
 import MedicalAssistantModal from '../../components/ai/MedicalAssistantModal';
+import WearablePairingCard from '../../components/wearable/WearablePairingCard';
 
 const DashboardContainer = styled('div')({
   padding: theme.spacing.xl,
@@ -162,6 +163,8 @@ const PatientDashboard = () => {
 
         {/* Welcome Banner */}
         <WelcomeCard summary={summary} user={user} loading={loading} />
+
+        <WearablePairingCard />
 
         {/* Services Carousel */}
         <section aria-label="Available healthcare services">
